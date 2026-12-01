@@ -1060,6 +1060,10 @@
             <i data-lucide="disc-3" class="w-3.5 h-3.5"></i>
             <span>AutoDJ 24h (Minhas Rádios)</span>
           </button>
+          <button onclick="openTopRadiosManagerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-sm transition" title="Escolher, ordenar e gerenciar as Top Rádios Mais Ouvidas">
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+            <span>Gerenciar Top Rádios</span>
+          </button>
           <button onclick="forcePushAllLocalToCloud()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 text-xs font-extrabold shadow-sm transition" title="Compacta e reenvia todas as rádios para a nuvem">
             <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
             <span>Compactar & Reenviar Nuvem</span>
@@ -1237,7 +1241,56 @@
   <!-- ===================================================================== -->
   <!-- MODALS                                                                -->
   <!-- ===================================================================== -->
-  <div id="stationDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 text-slate-900">
+    <!-- Modal: Gerenciar Top Rádios Mais Ouvidas -->
+  <div id="topRadiosManagerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 text-slate-900">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">Gerenciar Top Rádios Mais Ouvidas</h3>
+            <p class="text-xs text-slate-500">Adicione, remova ou mude a ordem das emissoras no topo do portal.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTopRadiosManagerModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 border-b border-slate-100 space-y-2.5 bg-white">
+        <label class="block text-xs font-extrabold text-slate-700 uppercase tracking-wider">Adicionar emissora ao Top:</label>
+        <div class="flex gap-2">
+          <input type="text" id="topManagerSearchInput" oninput="onTopManagerSearchInput()" placeholder="Digite o nome ou cidade da rádio para buscar no Supabase..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none" />
+          <button type="button" onclick="searchStationsForTopManager()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shrink-0 transition">
+            Buscar
+          </button>
+        </div>
+        <div id="topManagerSearchResults" class="hidden max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-slate-50"></div>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Ordem Atual — Top 20 Mais Ouvidas</span>
+          <button type="button" onclick="loadTopRadiosManagerList()" class="inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:text-orange-700">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Recarregar</span>
+          </button>
+        </div>
+        <div id="topManagerList" class="divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <p class="text-[11px] text-slate-500">As alterações são salvas automaticamente na nuvem (Supabase).</p>
+        <button type="button" onclick="closeTopRadiosManagerModal()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold transition">
+          Concluir e Atualizar Portal
+        </button>
+      </div>
+    </div>
+  </div>
+
+<div id="stationDetailModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 text-slate-900">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
       <div id="stationDetailContent"></div>
     </div>
@@ -4617,6 +4670,263 @@
       lucide.createIcons();
     }
 
+    // =========================================================================
+    // GERENCIADOR DE TOP RÁDIOS MAIS OUVIDAS (Painel Admin -> Supabase)
+    // =========================================================================
+    let topManagerStations = [];
+    let topManagerSearchTimer = null;
+
+    async function openTopRadiosManagerModal() {
+      const modal = document.getElementById("topRadiosManagerModal");
+      if (modal) modal.classList.remove("hidden");
+      const searchIn = document.getElementById("topManagerSearchInput");
+      const searchRes = document.getElementById("topManagerSearchResults");
+      if (searchIn) searchIn.value = "";
+      if (searchRes) { searchRes.innerHTML = ""; searchRes.classList.add("hidden"); }
+      await loadTopRadiosManagerList();
+      lucide.createIcons();
+    }
+
+    async function closeTopRadiosManagerModal() {
+      const modal = document.getElementById("topRadiosManagerModal");
+      if (modal) modal.classList.add("hidden");
+      await fetchPublicPage(true, false);
+    }
+
+    async function loadTopRadiosManagerList() {
+      const listEl = document.getElementById("topManagerList");
+      if (!listEl) return;
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-red-600 font-semibold">Conexão com o Supabase indisponível.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 font-semibold">Carregando Top Rádios da nuvem...</div>`;
+      try {
+        const { data, error } = await supabaseClient
+          .from("radios")
+          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload")
+          .eq("status", "ACTIVE")
+          .order("listeners", { ascending: false, nullsFirst: false })
+          .order("created_at", { ascending: false })
+          .limit(20);
+
+        if (error) throw error;
+        topManagerStations = (data || []).map(mapCloudRowToStation);
+        renderTopRadiosManagerList();
+      } catch (err) {
+        console.error("Erro loadTopRadiosManagerList:", err);
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-red-600 font-semibold">Erro ao carregar Top Rádios. Tente novamente.</div>`;
+      }
+    }
+
+    function renderTopRadiosManagerList() {
+      const listEl = document.getElementById("topManagerList");
+      if (!listEl) return;
+      if (topManagerStations.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Nenhuma emissora ativa encontrada.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = topManagerStations.map((st, idx) => `
+        <div class="p-3 flex items-center justify-between gap-2.5 hover:bg-slate-50 transition">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <span class="w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${idx < 3 ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-700"}">
+              #${idx + 1}
+            </span>
+            <img src="${st.logo || 'https://placehold.co/100x100/1c1917/fb923c?text=R'}" alt="${st.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${st.name}</p>
+              <p class="text-[11px] text-slate-500 truncate">${st.city || ""}${st.state ? "/" + st.state : ""} • ${st.country || "Brasil"}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="moveTopRadioPosition(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 text-slate-700 transition" title="Subir posição">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="moveTopRadioPosition(${idx}, 1)" ${idx === topManagerStations.length - 1 ? "disabled" : ""} class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-30 text-slate-700 transition" title="Descer posição">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="removeStationFromTop(${idx})" class="p-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-600 transition" title="Tirar das Top Rádios">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    async function persistTopOrderToCloud() {
+      if (!supabaseClient) return;
+      const baseScore = 2000000;
+      const updates = topManagerStations.map((st, idx) => {
+        const newScore = baseScore - idx * 1000;
+        st.listeners = newScore;
+        return supabaseClient
+          .from("radios")
+          .update({ listeners: newScore })
+          .eq("id", st.id);
+      });
+      await Promise.all(updates);
+    }
+
+    async function moveTopRadioPosition(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= topManagerStations.length) return;
+      const temp = topManagerStations[index];
+      topManagerStations[index] = topManagerStations[target];
+      topManagerStations[target] = temp;
+      renderTopRadiosManagerList();
+      try {
+        await persistTopOrderToCloud();
+        showToast("Ordem Atualizada!", "Nova posição salva na nuvem.", "success");
+      } catch (err) {
+        console.error("Erro ao reordenar Top:", err);
+        showToast("Erro", "Não foi possível salvar a nova ordem.", "error");
+      }
+    }
+
+    async function removeStationFromTop(index) {
+      const st = topManagerStations[index];
+      if (!st || !supabaseClient) return;
+      try {
+        const { error } = await supabaseClient
+          .from("radios")
+          .update({ listeners: 100 })
+          .eq("id", st.id);
+        if (error) throw error;
+        showToast("Removida do Top", `${st.name} voltou para a listagem normal.`, "success");
+        await loadTopRadiosManagerList();
+      } catch (err) {
+        console.error("Erro ao remover do Top:", err);
+        showToast("Erro", "Não foi possível atualizar a emissora.", "error");
+      }
+    }
+
+    function onTopManagerSearchInput() {
+      clearTimeout(topManagerSearchTimer);
+      topManagerSearchTimer = setTimeout(() => searchStationsForTopManager(), 320);
+    }
+
+    async function searchStationsForTopManager() {
+      const input = document.getElementById("topManagerSearchInput");
+      const box = document.getElementById("topManagerSearchResults");
+      if (!input || !box) return;
+      const q = input.value.trim();
+      if (!q) {
+        box.innerHTML = "";
+        box.classList.add("hidden");
+        return;
+      }
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) return;
+
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="p-3 text-xs text-slate-500">Buscando "${q}"...</div>`;
+      try {
+        const safeQ = q.replace(/[,()%]/g, " ").trim();
+        const { data, error } = await supabaseClient
+          .from("radios")
+          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload")
+          .eq("status", "ACTIVE")
+          .or(`name.ilike.%${safeQ}%,city.ilike.%${safeQ}%,state.ilike.%${safeQ}%`)
+          .limit(12);
+
+        if (error) throw error;
+        const found = (data || []).map(mapCloudRowToStation);
+        if (found.length === 0) {
+          box.innerHTML = `<div class="p-3 text-xs text-slate-500">Nenhuma rádio ativa encontrada para "${q}".</div>`;
+          return;
+        }
+        window.__topSearchCache = found;
+        box.innerHTML = found.map((st, i) => `
+          <div class="p-2.5 flex items-center justify-between gap-2 bg-white hover:bg-orange-50/50 transition">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${st.name}</p>
+              <p class="text-[11px] text-slate-500 truncate">${st.city || ""}${st.state ? "/" + st.state : ""} • ${st.country || "Brasil"}</p>
+            </div>
+            <button type="button" onclick="pinStationToTopFromSearch(${i})" class="px-2.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-extrabold shrink-0 transition">
+              + Colocar em #1
+            </button>
+          </div>
+        `).join("");
+      } catch (err) {
+        console.error("Erro busca Top Manager:", err);
+        box.innerHTML = `<div class="p-3 text-xs text-red-600">Erro na busca. Tente novamente.</div>`;
+      }
+    }
+
+    async function pinStationToTopFromSearch(cacheIndex) {
+      const st = (window.__topSearchCache || [])[cacheIndex];
+      if (!st || !supabaseClient) return;
+      try {
+        topManagerStations = topManagerStations.filter(item => item.id !== st.id);
+        topManagerStations.unshift(st);
+        if (topManagerStations.length > 20) topManagerStations = topManagerStations.slice(0, 20);
+        renderTopRadiosManagerList();
+        await persistTopOrderToCloud();
+        const box = document.getElementById("topManagerSearchResults");
+        const input = document.getElementById("topManagerSearchInput");
+        if (box) { box.innerHTML = ""; box.classList.add("hidden"); }
+        if (input) input.value = "";
+        showToast("Adicionada ao Top!", `${st.name} agora está em #1 nas Top Rádios.`, "success");
+      } catch (err) {
+        console.error("Erro ao fixar no Top:", err);
+        showToast("Erro", "Não foi possível salvar no Top.", "error");
+      }
+    }
+
+    // =========================================================================
+    // SINCRONIZAÇÃO AUTOMÁTICA NA ABERTURA DO APP (Com Retry Automático)
+    // =========================================================================
+    async function waitForSupabaseSdk(maxWaitMs = 4000) {
+      const start = Date.now();
+      while (!window.supabase && Date.now() - start < maxWaitMs) {
+        await new Promise(r => setTimeout(r, 150));
+      }
+      return Boolean(window.supabase);
+    }
+
+    async function autoSyncPublicOnStartup() {
+      const loadingEl = document.getElementById("publicLoadingState");
+      const emptyEl = document.getElementById("publicEmptyState");
+      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (emptyEl) emptyEl.classList.add("hidden");
+
+      await waitForSupabaseSdk(4000);
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) {
+        if (loadingEl) loadingEl.classList.add("hidden");
+        renderPublicStations();
+        return;
+      }
+
+      const retryDelays = [0, 1500, 3000];
+      for (let attempt = 0; attempt < retryDelays.length; attempt++) {
+        if (retryDelays[attempt] > 0) {
+          if (loadingEl) loadingEl.classList.remove("hidden");
+          if (emptyEl) emptyEl.classList.add("hidden");
+          await new Promise(r => setTimeout(r, retryDelays[attempt]));
+        }
+        await fetchPublicPage(true, false);
+        if (publicDisplayedList.length > 0) break;
+      }
+      fetchAdminKPIsFromCloud();
+    }
+
+    window.addEventListener("online", () => {
+      if (publicDisplayedList.length === 0 && !isSyncingCloud) {
+        autoSyncPublicOnStartup();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && publicDisplayedList.length === 0 && !isSyncingCloud) {
+        autoSyncPublicOnStartup();
+      }
+    });
+
     window.addEventListener("DOMContentLoaded", async () => {
       const logoSlots = [
         ["headerLogoContainer", "hdr"],
@@ -4635,20 +4945,17 @@
       updateAdminBadges();
       initWizardControls();
       updateWizardUI();
-      const cloudReady = initSupabaseClient();
-      if (cloudReady && state.stations.length === 0) {
-        const loadingEl = document.getElementById("publicLoadingState");
-        if (loadingEl) loadingEl.classList.remove("hidden");
-      } else {
-        renderPublicStations();
-      }
+      initSupabaseClient();
+
+      // Mostra estado de sincronização imediatamente (evita flash de "Nenhuma emissora encontrada")
+      const loadingEl = document.getElementById("publicLoadingState");
+      const emptyEl = document.getElementById("publicEmptyState");
+      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (emptyEl) emptyEl.classList.add("hidden");
       lucide.createIcons();
 
       loadAllWorldCountriesFromApi();
-      if (cloudReady) {
-        await fetchPublicPage(true, false);
-        fetchAdminKPIsFromCloud();
-      }
+      await autoSyncPublicOnStartup();
     });
   </script>
 </body>
