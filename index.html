@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#061229" />
+  <meta name="theme-color" content="#f7f3ec" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Melhores Rádios" />
@@ -11,13 +11,13 @@
   <title>Melhores Rádios - Ouça Rádios Online do Brasil e do Mundo</title>
 
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <!-- HLS.js for .m3u8 live streams -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15"></script>
   <!-- Supabase JS SDK for Global Cloud Database -->
@@ -102,6 +102,322 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
+
+  <!-- Fonte Monospace Hi-Fi para Frequências (Warm Studio Hi-Fi) -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- ===================================================================== -->
+  <!-- TEMA 4: WARM STUDIO HI-FI (Apenas Camada Visual CSS — 0 Alterações    -->
+  <!-- na Estrutura HTML, Funções JS ou Dados do Supabase)                   -->
+  <!-- ===================================================================== -->
+  <style id="warm-studio-hifi-theme">
+    :root {
+      --ws-bg: #f7f3ec;
+      --ws-header: rgba(250, 247, 242, 0.94);
+      --ws-surface: #ffffff;
+      --ws-muted-bg: #f2ece2;
+      --ws-nav-bg: #ebe4d8;
+      --ws-border: rgba(28, 25, 23, 0.11);
+      --ws-text: #1c1917;
+      --ws-text-sec: #57534e;
+      --ws-text-muted: #78716c;
+      --ws-accent: #e85d2a;
+      --ws-accent-hover: #d14c1b;
+      --ws-accent-soft: rgba(232, 93, 42, 0.11);
+    }
+
+    /* Fundo Editorial Claro Quente */
+    body {
+      background-color: var(--ws-bg) !important;
+      background-image:
+        radial-gradient(circle at 88% 0%, rgba(232, 93, 42, 0.09) 0%, transparent 40%),
+        radial-gradient(circle at 12% 10%, rgba(217, 119, 6, 0.06) 0%, transparent 35%) !important;
+      color: var(--ws-text) !important;
+    }
+
+    body::before {
+      display: none !important;
+    }
+
+    /* Scrollbar Editorial */
+    ::-webkit-scrollbar-track { background: #f2ece2 !important; }
+    ::-webkit-scrollbar-thumb { background: #cfc6b8 !important; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ws-accent) !important; }
+
+    /* Header / Barra Superior */
+    header {
+      background: var(--ws-header) !important;
+      color: var(--ws-text) !important;
+      border-bottom: 1px solid var(--ws-border) !important;
+      box-shadow: 0 2px 14px rgba(28, 25, 23, 0.05) !important;
+    }
+
+    header .logo-glow {
+      filter: drop-shadow(0 3px 10px rgba(232, 93, 42, 0.22)) !important;
+    }
+
+    header .bg-gradient-to-r.from-amber-300 {
+      background-image: linear-gradient(90deg, #1c1917 0%, #e85d2a 100%) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+
+    header p.text-slate-300 {
+      color: var(--ws-text-muted) !important;
+    }
+
+    /* Badge Nuvem Online */
+    #cloudStatusIndicator {
+      background: rgba(22, 163, 74, 0.10) !important;
+      color: #15803d !important;
+      border-color: rgba(22, 163, 74, 0.30) !important;
+    }
+    #cloudStatusIndicator:hover {
+      background: rgba(22, 163, 74, 0.18) !important;
+    }
+
+    /* Navegação Desktop (Ouvir / Adicionar / Admin) */
+    header nav {
+      background: var(--ws-nav-bg) !important;
+      border-color: var(--ws-border) !important;
+    }
+
+    header nav .module-nav-btn {
+      color: #44403c !important;
+    }
+    header nav .module-nav-btn:hover {
+      background: rgba(28, 25, 23, 0.06) !important;
+      color: #1c1917 !important;
+    }
+    header nav .module-nav-btn.bg-cyan-500 {
+      background: #1c1917 !important;
+      color: #faf7f2 !important;
+      box-shadow: 0 3px 10px rgba(28, 25, 23, 0.18) !important;
+    }
+    header nav .module-nav-btn.bg-cyan-500 svg {
+      color: #fb923c !important;
+    }
+
+    /* Navegação Mobile */
+    header .border-slate-800\/80 {
+      border-color: var(--ws-border) !important;
+    }
+    #mob-nav-public.bg-cyan-500,
+    #mob-nav-broadcaster.bg-cyan-500,
+    #mob-nav-admin.bg-cyan-500 {
+      background: #1c1917 !important;
+      color: #faf7f2 !important;
+    }
+    #mob-nav-public.bg-navy-800,
+    #mob-nav-broadcaster.bg-navy-800,
+    #mob-nav-admin.bg-navy-800 {
+      background: var(--ws-nav-bg) !important;
+      color: #44403c !important;
+    }
+
+    /* Botões de Ação Rápida no Header */
+    header button[onclick*="openUpdateRequestModal"] {
+      background: var(--ws-muted-bg) !important;
+      color: var(--ws-text) !important;
+      border-color: var(--ws-border) !important;
+    }
+    header button[onclick*="openUpdateRequestModal"]:hover {
+      background: #e6dfd3 !important;
+    }
+    #pwaInstallBtn {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+      box-shadow: 0 3px 12px rgba(232, 93, 42, 0.28) !important;
+    }
+    #pwaInstallBtn:hover {
+      background: var(--ws-accent-hover) !important;
+    }
+
+    /* Faixa Studio NO AR 24H (Estilo Console Escuro Hi-Fi) */
+    #module-public > div:first-child {
+      background: linear-gradient(90deg, #1c1917 0%, #292524 100%) !important;
+      border-color: rgba(232, 93, 42, 0.35) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 6px 20px rgba(28, 25, 23, 0.12) !important;
+    }
+    #module-public > div:first-child p {
+      color: #e7e5e4 !important;
+    }
+    #module-public > div:first-child .text-cyan-300 {
+      color: #fb923c !important;
+    }
+    #module-public > div:first-child .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+      color: #fdba74 !important;
+    }
+
+    /* Caixa de Busca e Abas de Categoria */
+    #module-public > section:first-of-type {
+      background: var(--ws-surface) !important;
+      border: 1px solid var(--ws-border) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04) !important;
+    }
+
+    #publicSearchInput,
+    #searchScopeSelect {
+      background: #faf7f2 !important;
+      border-color: #d6cec2 !important;
+      color: var(--ws-text) !important;
+    }
+    #publicSearchInput:focus,
+    #searchScopeSelect:focus {
+      background: #ffffff !important;
+      border-color: var(--ws-accent) !important;
+      box-shadow: 0 0 0 3px var(--ws-accent-soft) !important;
+    }
+
+    /* Abas de Categoria (Top / Brasil / Mundiais / Segmento / Favoritos) */
+    .pub-tab-btn.bg-slate-100 {
+      background: var(--ws-muted-bg) !important;
+      color: #44403c !important;
+    }
+    .pub-tab-btn.bg-slate-100:hover {
+      background: #e6dfd3 !important;
+    }
+    .pub-tab-btn.bg-navy-900 {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+      box-shadow: 0 3px 10px rgba(232, 93, 42, 0.25) !important;
+    }
+    .pub-tab-btn.bg-navy-900 svg {
+      color: #ffffff !important;
+    }
+
+    /* Cabeçalho de Resultados (Legível no Fundo Claro Quente) */
+    #publicSectionTitle {
+      color: var(--ws-text) !important;
+      text-shadow: none !important;
+    }
+    #publicSectionSubtitle {
+      color: var(--ws-text-muted) !important;
+    }
+    #stationResultCount {
+      background: var(--ws-surface) !important;
+      color: var(--ws-text-sec) !important;
+      border-color: var(--ws-border) !important;
+    }
+    #module-public button[onclick*="syncFromCloud"] {
+      background: var(--ws-surface) !important;
+      color: var(--ws-text-sec) !important;
+      border-color: var(--ws-border) !important;
+    }
+    #module-public button[onclick*="syncFromCloud"]:hover {
+      border-color: var(--ws-accent) !important;
+      color: var(--ws-accent) !important;
+    }
+
+    /* Cards de Emissoras (#stationsGrid) */
+    #stationsGrid article {
+      background: var(--ws-surface) !important;
+      border: 1px solid var(--ws-border) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 2px 6px rgba(28, 25, 23, 0.04) !important;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+    }
+    #stationsGrid article:hover {
+      transform: translateY(-2px);
+      border-color: rgba(232, 93, 42, 0.55) !important;
+      box-shadow: 0 10px 24px rgba(28, 25, 23, 0.09) !important;
+    }
+    #stationsGrid article.border-cyan-400 {
+      border-color: var(--ws-accent) !important;
+      box-shadow: 0 0 0 2px rgba(232, 93, 42, 0.22), 0 10px 24px rgba(28, 25, 23, 0.09) !important;
+    }
+    #stationsGrid article:hover h3 {
+      color: var(--ws-accent) !important;
+    }
+    #stationsGrid article .bg-cyan-400 {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+    }
+    #stationsGrid article .bg-amber-100 {
+      font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+      background: #fef3c7 !important;
+      color: #92400e !important;
+    }
+
+    /* Botão Carregar Mais Emissoras */
+    #publicPaginationInfo {
+      color: var(--ws-text-muted) !important;
+    }
+    #publicLoadMoreBtn {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 14px rgba(232, 93, 42, 0.28) !important;
+    }
+    #publicLoadMoreBtn:hover {
+      background: var(--ws-accent-hover) !important;
+    }
+
+    /* Player Fixo Inferior (Console Hi-Fi Escuro Contrastante) */
+    #stickyPlayerBar {
+      background: rgba(28, 25, 23, 0.96) !important;
+      border-top: 2px solid rgba(232, 93, 42, 0.55) !important;
+      box-shadow: 0 -10px 30px rgba(28, 25, 23, 0.22) !important;
+    }
+    #playerStationMeta {
+      color: #fdba74 !important;
+    }
+    #playerFreqBadge {
+      font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+      background: rgba(232, 93, 42, 0.22) !important;
+      color: #fdba74 !important;
+      border: 1px solid rgba(232, 93, 42, 0.45);
+    }
+    #playerPlayPauseBtn {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+      box-shadow: 0 4px 16px rgba(232, 93, 42, 0.40) !important;
+    }
+    #playerPlayPauseBtn svg {
+      fill: #ffffff !important;
+      color: #ffffff !important;
+    }
+    #playerEqualizer .bar-1,
+    #playerEqualizer .bar-3 {
+      background: #e85d2a !important;
+    }
+    #playerEqualizer .bar-2,
+    #playerEqualizer .bar-4 {
+      background: #fbbf24 !important;
+    }
+    #playerDetailsBtn,
+    #playerFavBtn,
+    #stickyPlayerBar .bg-navy-800\/80 {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+      color: #e7e5e4 !important;
+    }
+    #playerVolumeSlider {
+      accent-color: #e85d2a !important;
+    }
+
+    /* Módulo Adicionar Rádio & Painel Admin — Bordas & Botões Coesos */
+    #module-broadcaster .bg-white\/95,
+    #module-admin .bg-white\/95 {
+      background: var(--ws-surface) !important;
+      border-color: var(--ws-border) !important;
+      border-radius: 14px !important;
+    }
+    #wizNextBtn {
+      background: #1c1917 !important;
+    }
+    #wizNextBtn:hover {
+      background: #292524 !important;
+    }
+    .adm-filter-btn.bg-navy-900 {
+      background: var(--ws-accent) !important;
+      color: #ffffff !important;
+    }
+  </style>
+
 </head>
 <body class="pb-28 md:pb-24">
 
