@@ -1064,6 +1064,10 @@
             <i data-lucide="flame" class="w-3.5 h-3.5"></i>
             <span>Gerenciar Top Rádios</span>
           </button>
+          <button onclick="openOfflineScannerModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm transition" title="Rastrear emissoras fora do ar no banco e excluir em lote">
+            <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+            <span>Rastrear &amp; Limpar Offline</span>
+          </button>
           <button onclick="forcePushAllLocalToCloud()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-navy-950 text-xs font-extrabold shadow-sm transition" title="Compacta e reenvia todas as rádios para a nuvem">
             <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
             <span>Compactar & Reenviar Nuvem</span>
@@ -1242,7 +1246,127 @@
   <!-- MODALS                                                                -->
   <!-- ===================================================================== -->
     <!-- Modal: Gerenciar Top Rádios Mais Ouvidas -->
-  <div id="topRadiosManagerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 text-slate-900">
+    <!-- Modal: Rastrear & Limpar Emissoras Offline -->
+  <div id="offlineScannerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 text-slate-900">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="radar" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-slate-900">Rastrear &amp; Limpar Emissoras Offline</h3>
+            <p class="text-xs text-slate-500">Varredura rápida em lotes para bancos grandes (52.000+ rádios) sem travar o navegador.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeOfflineScannerModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5">
+        <!-- Seção 1: Varredura Rápida via Radio Browser -->
+        <div class="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/70">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-black text-slate-900">1. Rastrear Rádios Fora do Ar (Radio Browser)</h4>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Cruza suas emissoras ativas (em lotes de 100) com o status ao vivo da base Radio Browser e identifica todas que caíram ou foram removidas.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ação ao encontrar offline:</label>
+              <select id="offlineScanAction" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="mark_offline">Mover para aba OFFLINE (mais seguro)</option>
+                <option value="delete">Excluir direto do Supabase</option>
+                <option value="report_only">Apenas rastrear e contar</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Começar a partir de:</label>
+              <select id="offlineScanStartMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="resume">Continuar de onde parou</option>
+                <option value="restart">Recomeçar do início (0)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Progresso -->
+          <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+              <span id="offlineScanStatusText">Pronto para iniciar varredura</span>
+              <span id="offlineScanPercent">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="offlineScanProgressBar" class="h-full bg-rose-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="rounded-lg bg-slate-50 p-2 border border-slate-100">
+                <span class="block text-[10px] font-bold text-slate-500 uppercase">Verificadas</span>
+                <span id="offlineScanChecked" class="text-sm font-black text-slate-900">0</span>
+              </div>
+              <div class="rounded-lg bg-emerald-50 p-2 border border-emerald-100">
+                <span class="block text-[10px] font-bold text-emerald-700 uppercase">Online OK</span>
+                <span id="offlineScanOnline" class="text-sm font-black text-emerald-700">0</span>
+              </div>
+              <div class="rounded-lg bg-rose-50 p-2 border border-rose-100">
+                <span class="block text-[10px] font-bold text-rose-700 uppercase">Offline Encontradas</span>
+                <span id="offlineScanFound" class="text-sm font-black text-rose-700">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnStartOfflineScan" onclick="startOfflineCloudScan()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow transition">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i>
+              <span>Iniciar Varredura</span>
+            </button>
+            <button type="button" id="btnStopOfflineScan" onclick="stopOfflineCloudScan()" class="hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold transition">
+              <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+              <span>Pausar Varredura</span>
+            </button>
+            <button type="button" id="btnDeleteDetectedOffline" onclick="deleteDetectedOfflineBatch()" class="hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Excluir Detectadas Agora</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Seção 2: Limpar Toda a Aba OFFLINE -->
+        <div class="rounded-xl border border-red-200 p-4 space-y-3 bg-red-50/40">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-black text-slate-900">2. Excluir Todas as Rádios da Aba OFFLINE</h4>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Apaga permanentemente do Supabase todas as emissoras marcadas como <strong>OFFLINE</strong> (incluindo as detectadas automaticamente pelos ouvintes após 3 falhas).
+              </p>
+            </div>
+            <span id="offlineQueueTotalBadge" class="px-3 py-1 rounded-full text-xs font-black bg-red-100 text-red-700 shrink-0">0 offline</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnPurgeAllOffline" onclick="purgeAllOfflineStationsFromCloud()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Excluir Todas as Offline do Banco</span>
+            </button>
+            <span id="purgeOfflineStatus" class="text-xs font-semibold text-slate-600"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+        <p class="text-[11px] text-slate-500">Você pode pausar a varredura a qualquer momento e continuar depois de onde parou.</p>
+        <button type="button" onclick="closeOfflineScannerModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+<div id="topRadiosManagerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 text-slate-900">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 sm:p-5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
         <div class="flex items-center gap-2.5">
@@ -1525,6 +1649,10 @@
             <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" id="rb_skipExisting" checked class="accent-cyan-600 w-4 h-4" />
               <span>Ignorar já cadastradas</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-emerald-700 cursor-pointer" title="Descarta emissoras sem verificação recente (últimos 7 dias) ou marcadas como instáveis">
+              <input type="checkbox" id="rb_strictOnline" checked class="accent-emerald-600 w-4 h-4" />
+              <span>Bloquear offline/instáveis (7 dias)</span>
             </label>
           </div>
           <button type="button" id="rb_searchBtn" onclick="searchRadioBrowserStations()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-cyan-300 text-xs font-extrabold shadow transition">
@@ -2683,6 +2811,7 @@
         syncPlayerPlayStateUI();
         updatePlayerStatusBadge("Offline / Falha no Stream", "bg-red-950 text-red-300 border-red-700", "bg-red-500");
         showToast("Falha na Transmissão", "Não foi possível conectar aos links de streaming desta emissora.", "error");
+        if (state.currentStationId) recordStationPlaybackFailure(state.currentStationId);
         return;
       }
 
@@ -4104,9 +4233,18 @@
         const seenStreams = new Set();
 
         const filtered = [];
+        const strictOnline = document.getElementById("rb_strictOnline")?.checked !== false;
+        const sevenDaysAgoMs = Date.now() - (7 * 24 * 60 * 60 * 1000);
         for (const item of rawList) {
           const url = (item.url_resolved || item.url || "").trim();
-          if (!url || !item.stationuuid || item.lastcheckok === 0) continue;
+          if (!url || !item.stationuuid || item.lastcheckok !== 1) continue;
+          if (strictOnline) {
+            const checkStr = item.lastcheckoktime_iso8601 || item.lastcheckoktime || "";
+            if (checkStr) {
+              const checkMs = Date.parse(checkStr.includes("T") ? checkStr : checkStr.replace(" ", "T") + "Z");
+              if (!Number.isNaN(checkMs) && checkMs < sevenDaysAgoMs) continue;
+            }
+          }
           if (onlyHttps && !url.toLowerCase().startsWith("https://")) continue;
           if (seenStreams.has(url.toLowerCase())) continue;
           const mappedId = "rb_" + item.stationuuid;
@@ -4671,6 +4809,322 @@
     }
 
     // =========================================================================
+    // =========================================================================
+    // AUTO-DETECÇÃO DE FALHAS + RASTREADOR & LIMPEZA DE EMISSORAS OFFLINE
+    // =========================================================================
+    const stationFailureCounts = {};
+
+    async function recordStationPlaybackFailure(stationId) {
+      if (!stationId || !supabaseClient) return;
+      const st = state.stations.find(s => s.id === stationId);
+      if (st && st.stationType === "autodj") return;
+
+      stationFailureCounts[stationId] = (stationFailureCounts[stationId] || 0) + 1;
+      // Após 3 falhas seguidas de reprodução, move silenciosamente para OFFLINE no Supabase
+      if (stationFailureCounts[stationId] >= 3) {
+        try {
+          await supabaseClient
+            .from("radios")
+            .update({ status: "OFFLINE" })
+            .eq("id", stationId);
+          if (st) st.status = "OFFLINE";
+          fetchAdminKPIsFromCloud();
+        } catch (err) {
+          console.warn("Falha ao marcar emissora offline:", err);
+        }
+      }
+    }
+
+    let offlineScanRunning = false;
+    let offlineScanStopRequested = false;
+    let offlineScanLastId = "";
+    let offlineScanStats = { checked: 0, online: 0, found: 0, totalActive: 0 };
+    let offlineDetectedIds = [];
+    let purgeOfflineConfirmPending = false;
+
+    async function openOfflineScannerModal() {
+      const modal = document.getElementById("offlineScannerModal");
+      if (modal) modal.classList.remove("hidden");
+      purgeOfflineConfirmPending = false;
+      const purgeBtn = document.getElementById("btnPurgeAllOffline");
+      if (purgeBtn) {
+        purgeBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Excluir Todas as Offline do Banco</span>`;
+      }
+      await refreshOfflineQueueBadge();
+      lucide.createIcons();
+    }
+
+    function closeOfflineScannerModal() {
+      offlineScanStopRequested = true;
+      const modal = document.getElementById("offlineScannerModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    async function refreshOfflineQueueBadge() {
+      const badge = document.getElementById("offlineQueueTotalBadge");
+      if (!badge || !supabaseClient) return;
+      try {
+        const { count } = await supabaseClient
+          .from("radios")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "OFFLINE");
+        badge.textContent = `${(count || 0).toLocaleString("pt-BR")} offline`;
+      } catch (e) {}
+    }
+
+    function updateOfflineScanUI(statusMsg) {
+      const stEl = document.getElementById("offlineScanStatusText");
+      const pctEl = document.getElementById("offlineScanPercent");
+      const barEl = document.getElementById("offlineScanProgressBar");
+      const chkEl = document.getElementById("offlineScanChecked");
+      const onEl = document.getElementById("offlineScanOnline");
+      const fndEl = document.getElementById("offlineScanFound");
+      const delBtn = document.getElementById("btnDeleteDetectedOffline");
+
+      if (stEl && statusMsg) stEl.textContent = statusMsg;
+      const pct = offlineScanStats.totalActive > 0
+        ? Math.min(100, Math.round((offlineScanStats.checked / offlineScanStats.totalActive) * 100))
+        : 0;
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (barEl) barEl.style.width = `${pct}%`;
+      if (chkEl) chkEl.textContent = offlineScanStats.checked.toLocaleString("pt-BR");
+      if (onEl) onEl.textContent = offlineScanStats.online.toLocaleString("pt-BR");
+      if (fndEl) fndEl.textContent = offlineScanStats.found.toLocaleString("pt-BR");
+      if (delBtn) delBtn.classList.toggle("hidden", offlineDetectedIds.length === 0 || offlineScanRunning);
+    }
+
+    async function fetchRadioBrowserByUuids(uuids) {
+      const query = `uuids=${encodeURIComponent(uuids.join(","))}`;
+      for (const mirror of RADIO_BROWSER_MIRRORS) {
+        try {
+          const resp = await fetch(`${mirror}/json/stations/byuuid?${query}`, { cache: "no-store" });
+          if (resp.ok) {
+            const json = await resp.json();
+            if (Array.isArray(json)) return json;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function stopOfflineCloudScan() {
+      offlineScanStopRequested = true;
+      updateOfflineScanUI("Pausando varredura após o lote atual...");
+    }
+
+    async function startOfflineCloudScan() {
+      if (offlineScanRunning) return;
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) {
+        showToast("Sem Conexão", "Supabase não inicializado.", "error");
+        return;
+      }
+
+      const startMode = document.getElementById("offlineScanStartMode")?.value || "resume";
+      const actionMode = document.getElementById("offlineScanAction")?.value || "mark_offline";
+
+      if (startMode === "restart") {
+        offlineScanLastId = "";
+        offlineScanStats = { checked: 0, online: 0, found: 0, totalActive: 0 };
+        offlineDetectedIds = [];
+      }
+
+      offlineScanRunning = true;
+      offlineScanStopRequested = false;
+
+      const startBtn = document.getElementById("btnStartOfflineScan");
+      const stopBtn = document.getElementById("btnStopOfflineScan");
+      if (startBtn) startBtn.classList.add("hidden");
+      if (stopBtn) stopBtn.classList.remove("hidden");
+
+      try {
+        if (offlineScanStats.totalActive === 0) {
+          const { count } = await supabaseClient
+            .from("radios")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "ACTIVE")
+            .like("id", "rb_%");
+          offlineScanStats.totalActive = count || 0;
+        }
+
+        if (offlineScanStats.totalActive === 0) {
+          updateOfflineScanUI("Nenhuma rádio importada do Radio Browser (rb_*) ativa encontrada.");
+          return;
+        }
+
+        const BATCH_SIZE = 100;
+        while (!offlineScanStopRequested) {
+          let q = supabaseClient
+            .from("radios")
+            .select("id")
+            .eq("status", "ACTIVE")
+            .like("id", "rb_%")
+            .order("id", { ascending: true })
+            .limit(BATCH_SIZE);
+
+          if (offlineScanLastId) {
+            q = q.gt("id", offlineScanLastId);
+          }
+
+          const { data: rows, error } = await q;
+          if (error) throw error;
+          if (!rows || rows.length === 0) {
+            updateOfflineScanUI("Varredura concluída com sucesso!");
+            showToast("Varredura Concluída!", `Verificadas: ${offlineScanStats.checked} | Offline encontradas: ${offlineScanStats.found}.`, "success");
+            break;
+          }
+
+          offlineScanLastId = rows[rows.length - 1].id;
+          const uuids = rows.map(r => r.id.replace(/^rb_/, ""));
+
+          updateOfflineScanUI(`Consultando lote de ${rows.length} emissoras na API Radio Browser...`);
+          const rbStations = await fetchRadioBrowserByUuids(uuids);
+          if (!rbStations) {
+            updateOfflineScanUI("API Radio Browser oscilou neste lote. Pausado com segurança — clique em Iniciar para continuar.");
+            showToast("Aviso", "Servidores do Radio Browser ocupados. Clique em Iniciar para retomar de onde parou.", "warning");
+            break;
+          }
+
+          const okSet = new Set();
+          for (const st of rbStations) {
+            if (st && st.stationuuid && st.lastcheckok === 1) {
+              okSet.add("rb_" + st.stationuuid);
+            }
+          }
+
+          const batchOfflineIds = [];
+          for (const r of rows) {
+            offlineScanStats.checked++;
+            if (okSet.has(r.id)) {
+              offlineScanStats.online++;
+            } else {
+              offlineScanStats.found++;
+              batchOfflineIds.push(r.id);
+              if (actionMode === "report_only") {
+                offlineDetectedIds.push(r.id);
+              }
+            }
+          }
+
+          if (batchOfflineIds.length > 0) {
+            if (actionMode === "delete") {
+              await supabaseClient.from("radios").delete().in("id", batchOfflineIds);
+            } else if (actionMode === "mark_offline") {
+              await supabaseClient.from("radios").update({ status: "OFFLINE" }).in("id", batchOfflineIds);
+            }
+          }
+
+          updateOfflineScanUI(`Verificando banco... (${offlineScanStats.checked.toLocaleString("pt-BR")} / ${offlineScanStats.totalActive.toLocaleString("pt-BR")})`);
+          await new Promise(r => setTimeout(r, 180));
+        }
+
+        if (offlineScanStopRequested) {
+          updateOfflineScanUI(`Varredura pausada em ${offlineScanStats.checked.toLocaleString("pt-BR")} emissoras. Clique em Iniciar para continuar.`);
+        }
+      } catch (err) {
+        console.error("Erro na varredura offline:", err);
+        updateOfflineScanUI(`Erro durante a varredura: ${err.message || err}`);
+        showToast("Erro", "A varredura foi interrompida por erro de rede. Você pode retomar de onde parou.", "error");
+      } finally {
+        offlineScanRunning = false;
+        if (startBtn) startBtn.classList.remove("hidden");
+        if (stopBtn) stopBtn.classList.add("hidden");
+        updateOfflineScanUI();
+        await refreshOfflineQueueBadge();
+        fetchAdminKPIsFromCloud();
+        if (state.activeModule === "admin" && state.adminUnlocked) {
+          fetchAdminPage(true);
+        }
+        lucide.createIcons();
+      }
+    }
+
+    async function deleteDetectedOfflineBatch() {
+      if (offlineDetectedIds.length === 0 || !supabaseClient) return;
+      const btn = document.getElementById("btnDeleteDetectedOffline");
+      if (btn) btn.disabled = true;
+      try {
+        const total = offlineDetectedIds.length;
+        for (let i = 0; i < total; i += 200) {
+          const chunk = offlineDetectedIds.slice(i, i + 200);
+          await supabaseClient.from("radios").delete().in("id", chunk);
+          updateOfflineScanUI(`Excluindo detectadas... (${Math.min(i + 200, total)} / ${total})`);
+        }
+        offlineDetectedIds = [];
+        updateOfflineScanUI(`Concluído! ${total.toLocaleString("pt-BR")} emissoras offline excluídas do Supabase.`);
+        showToast("Limpeza Concluída!", `${total} emissoras offline removidas do banco.`, "success");
+        fetchAdminKPIsFromCloud();
+        await refreshOfflineQueueBadge();
+      } catch (err) {
+        console.error("Erro ao excluir detectadas:", err);
+        showToast("Erro", "Falha ao excluir lote. Tente novamente.", "error");
+      } finally {
+        if (btn) btn.disabled = false;
+        updateOfflineScanUI();
+      }
+    }
+
+    async function purgeAllOfflineStationsFromCloud() {
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) return;
+
+      const btn = document.getElementById("btnPurgeAllOffline");
+      const statusEl = document.getElementById("purgeOfflineStatus");
+
+      if (!purgeOfflineConfirmPending) {
+        purgeOfflineConfirmPending = true;
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>Confirmar Exclusão Permanente</span>`;
+          lucide.createIcons();
+        }
+        if (statusEl) statusEl.textContent = "Clique novamente para confirmar e apagar todas da aba Offline.";
+        return;
+      }
+
+      purgeOfflineConfirmPending = false;
+      if (btn) btn.disabled = true;
+      let totalDeleted = 0;
+
+      try {
+        while (true) {
+          const { data: rows, error } = await supabaseClient
+            .from("radios")
+            .select("id")
+            .eq("status", "OFFLINE")
+            .limit(400);
+          if (error) throw error;
+          if (!rows || rows.length === 0) break;
+
+          const ids = rows.map(r => r.id);
+          const { error: delErr } = await supabaseClient.from("radios").delete().in("id", ids);
+          if (delErr) throw delErr;
+
+          totalDeleted += ids.length;
+          if (statusEl) statusEl.textContent = `Excluídas ${totalDeleted.toLocaleString("pt-BR")} emissoras offline...`;
+        }
+
+        if (statusEl) statusEl.textContent = totalDeleted > 0
+          ? `Pronto! ${totalDeleted.toLocaleString("pt-BR")} emissoras offline excluídas.`
+          : "Nenhuma emissora na aba Offline para excluir.";
+        showToast("Aba Offline Limpa!", `${totalDeleted} emissoras removidas do Supabase.`, "success");
+        await refreshOfflineQueueBadge();
+        fetchAdminKPIsFromCloud();
+        if (state.activeModule === "admin" && state.adminUnlocked) {
+          fetchAdminPage(true);
+        }
+      } catch (err) {
+        console.error("Erro ao limpar aba offline:", err);
+        if (statusEl) statusEl.textContent = "Erro ao excluir lote. Tente novamente.";
+        showToast("Erro", "Não foi possível excluir todas agora.", "error");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>Excluir Todas as Offline do Banco</span>`;
+          lucide.createIcons();
+        }
+      }
+    }
+
     // GERENCIADOR DE TOP RÁDIOS MAIS OUVIDAS (Painel Admin -> Supabase)
     // =========================================================================
     let topManagerStations = [];
