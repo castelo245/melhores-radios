@@ -499,9 +499,9 @@
             <button type="button" onclick="setPublicTab('novas')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-100/80 transition cursor-pointer">
               <span class="flex items-center gap-2.5 font-semibold">
                 <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-                20 Novas no Portal
+                Recém Chegadas
               </span>
-              <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">20</span>
+              <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">25+</span>
             </button>
             <button type="button" onclick="setPublicTab('favoritos')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-slate-100/80 transition cursor-pointer">
               <span class="flex items-center gap-2.5 font-semibold">
@@ -595,7 +595,7 @@
             </button>
             <button onclick="setPublicTab('novas')" id="tab-novas" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
               <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-              <span>20 Novas</span>
+              <span>Recém Chegadas</span>
               <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-orange-100 text-orange-800 font-extrabold">NEW</span>
             </button>
             <button onclick="setPublicTab('brasil')" id="tab-brasil" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
@@ -1948,11 +1948,8 @@
     function setCloudIndicatorState(syncing) {
       const indicator = document.getElementById("cloudStatusIndicator");
       if (!indicator) return;
-      if (syncing) {
-        indicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping"></span><span>Sincronizando...</span>`;
-      } else {
-        indicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Nuvem Online</span>`;
-      }
+      // Sincronização silenciosa: mantém o indicador limpo sem exibir texto "Sincronizando..."
+      indicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><span>Nuvem Online</span>`;
     }
 
     // =========================================================================
@@ -2005,10 +2002,7 @@
       const loadingEl = document.getElementById("publicLoadingState");
       const emptyEl = document.getElementById("publicEmptyState");
       const loadMoreBtn = document.getElementById("publicLoadMoreBtn");
-      if (reset && loadingEl) {
-        loadingEl.classList.remove("hidden");
-        if (emptyEl) emptyEl.classList.add("hidden");
-      }
+      if (reset && emptyEl) emptyEl.classList.add("hidden");
       if (loadMoreBtn) {
         loadMoreBtn.disabled = true;
         loadMoreBtn.innerHTML = `<i data-lucide="refresh-cw" class="w-4 h-4 animate-spin"></i><span>Carregando...</span>`;
@@ -2069,15 +2063,16 @@
           else req = req.or(`name.ilike.%${safeQ}%,city.ilike.%${safeQ}%,state.ilike.%${safeQ}%,country.ilike.%${safeQ}%`);
         }
 
+        const pageSize = state.publicTab === "novas" ? 25 : PUBLIC_PAGE_SIZE;
         if (state.publicTab === "novas") {
           req = req
             .order("created_at", { ascending: false })
-            .range(0, 19);
+            .range(publicOffset, publicOffset + pageSize - 1);
         } else {
           req = req
             .order("listeners", { ascending: false, nullsFirst: false })
             .order("created_at", { ascending: false })
-            .range(publicOffset, publicOffset + PUBLIC_PAGE_SIZE - 1);
+            .range(publicOffset, publicOffset + pageSize - 1);
         }
 
         const { data, count, error } = await req;
@@ -2096,9 +2091,7 @@
         }
 
         publicOffset += batch.length;
-        publicTotalCount = state.publicTab === "novas"
-          ? publicDisplayedList.length
-          : (typeof count === "number" ? count : publicDisplayedList.length);
+        publicTotalCount = typeof count === "number" ? count : publicDisplayedList.length;
 
         if (showFeedback) {
           showToast("Nuvem Atualizada!", `Exibindo ${publicDisplayedList.length} de ${publicTotalCount} emissoras ativas.`, "success");
@@ -2756,12 +2749,14 @@
       document.getElementById("adminDirectModeBadge").classList.remove("hidden");
       document.getElementById("btnSendDataToAdmin").classList.add("hidden");
       document.getElementById("broadcasterHeaderTitle").textContent = "Cadastro Direto pelo Administrador";
-      document.getElementById("broadcasterHeaderSubtitle").textContent = "Preencha os dados recebidos da emissora. Ao concluir, a rádio será gravada e confirmada na nuvem.";
+      document.getElementById("broadcasterHeaderSubtitle").textContent = "Modo simplificado do Administrador: os passos 2 e 3 são pulados automaticamente e Estado/Cidade são opcionais.";
 
       document.getElementById("wiz_applicantName").value = "Super Admin (Cadastro Interno)";
       document.getElementById("wiz_applicantEmail").value = "admin@melhoresradios.com.br";
       document.getElementById("wiz_applicantRole").value = "Administrador do Portal (Cadastro Interno)";
       document.getElementById("wiz_managementEmail").value = "admin@melhoresradios.com.br";
+      const termsEl = document.getElementById("wiz_acceptTerms");
+      if (termsEl) termsEl.checked = true;
     }
 
     function switchModule(mod) {
@@ -3142,7 +3137,7 @@
 
       const titles = {
         top: ["Top Rádios Mais Ouvidas", "Ranking atualizado em tempo real de audiência"],
-        novas: ["20 Novas Emissoras no Portal", "As últimas 20 rádios recém-chegadas ao Melhores Rádios"],
+        novas: ["Recém Chegadas", "Últimas emissoras adicionadas ao Melhores Rádios — acompanhe de 25 em 25"],
         brasil: ["Rádios do Brasil", "Filtre por Estado (UF) e Cidade"],
         mundiais: ["Rádios Mundiais", "Emissoras internacionais ao vivo"],
         segmento: ["Rádios por Segmento", "Navegue pelos estilos musicais, esportes e jornalismo"],
@@ -3165,7 +3160,7 @@
         grid.innerHTML = "";
         if (loadMoreWrap) loadMoreWrap.classList.add("hidden");
         if (isSyncingCloud) {
-          if (loadingEl) loadingEl.classList.remove("hidden");
+          if (loadingEl) loadingEl.classList.add("hidden");
           empty.classList.add("hidden");
         } else {
           if (loadingEl) loadingEl.classList.add("hidden");
@@ -3486,6 +3481,7 @@
         }
       }
       if (step === 4) {
+        const isAdminSimple = Boolean(state.adminDirectCreateMode && state.adminUnlocked);
         const rName = document.getElementById("wiz_name").value.trim();
         const rSite = document.getElementById("wiz_website").value.trim();
         const rCity = document.getElementById("wiz_city").value.trim();
@@ -3493,21 +3489,39 @@
         const rStream1 = document.getElementById("wiz_streamPrimary").value.trim();
         const rStreamHttp = document.getElementById("wiz_streamHttp").value.trim();
 
-        if (!rName || !rSite || !rCity || !rState) {
-          showToast("Dados Básicos Obrigatórios", "Preencha Nome da rádio, Site, Cidade e UF/Estado.", "error");
-          return false;
-        }
-        if (!rStream1) {
-          showToast("Streaming Obrigatório", "Informe o Link de streaming principal.", "error");
-          return false;
-        }
-        if (rStreamHttp && !rStreamHttp.toLowerCase().startsWith("http://")) {
-          showToast("Regra Streaming HTTP", "O campo 'Streaming HTTP' deve começar obrigatoriamente com http:// e não https://.", "error");
-          return false;
-        }
-        if (state.wizardSelectedSegments.length < 1 || state.wizardSelectedSegments.length > 3) {
-          showToast("Segmentos Obrigatórios", "Selecione entre 1 e 3 segmentos coerentes para a emissora.", "error");
-          return false;
+        if (isAdminSimple) {
+          if (!rName) {
+            showToast("Nome Obrigatório", "Informe pelo menos o Nome da rádio.", "error");
+            return false;
+          }
+          if (!rStream1) {
+            showToast("Streaming Obrigatório", "Informe o Link de streaming principal.", "error");
+            return false;
+          }
+          if (rStreamHttp && !rStreamHttp.toLowerCase().startsWith("http://")) {
+            showToast("Regra Streaming HTTP", "O campo 'Streaming HTTP' deve começar obrigatoriamente com http:// e não https://.", "error");
+            return false;
+          }
+          if (state.wizardSelectedSegments.length === 0) {
+            state.wizardSelectedSegments = ["Variedades"];
+          }
+        } else {
+          if (!rName || !rSite || !rCity || !rState) {
+            showToast("Dados Básicos Obrigatórios", "Preencha Nome da rádio, Site, Cidade e UF/Estado.", "error");
+            return false;
+          }
+          if (!rStream1) {
+            showToast("Streaming Obrigatório", "Informe o Link de streaming principal.", "error");
+            return false;
+          }
+          if (rStreamHttp && !rStreamHttp.toLowerCase().startsWith("http://")) {
+            showToast("Regra Streaming HTTP", "O campo 'Streaming HTTP' deve começar obrigatoriamente com http:// e não https://.", "error");
+            return false;
+          }
+          if (state.wizardSelectedSegments.length < 1 || state.wizardSelectedSegments.length > 3) {
+            showToast("Segmentos Obrigatórios", "Selecione entre 1 e 3 segmentos coerentes para a emissora.", "error");
+            return false;
+          }
         }
       }
       return true;
@@ -3515,16 +3529,26 @@
 
     function nextWizardStep() {
       if (!validateWizardStep(state.wizardStep)) return;
+      const isAdminSimple = Boolean(state.adminDirectCreateMode && state.adminUnlocked);
       if (state.wizardStep < 5) {
-        state.wizardStep++;
+        if (isAdminSimple && state.wizardStep === 1) {
+          state.wizardStep = 4; // Pula Passos 2 e 3 automaticamente para o Administrador
+        } else {
+          state.wizardStep++;
+        }
         updateWizardUI();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     }
 
     function prevWizardStep() {
+      const isAdminSimple = Boolean(state.adminDirectCreateMode && state.adminUnlocked);
       if (state.wizardStep > 1) {
-        state.wizardStep--;
+        if (isAdminSimple && state.wizardStep === 4) {
+          state.wizardStep = 1; // Volta direto para o Passo 1 no modo simplificado
+        } else {
+          state.wizardStep--;
+        }
         updateWizardUI();
       }
     }
@@ -5450,7 +5474,7 @@
     async function autoSyncPublicOnStartup() {
       const loadingEl = document.getElementById("publicLoadingState");
       const emptyEl = document.getElementById("publicEmptyState");
-      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (loadingEl) loadingEl.classList.add("hidden");
       if (emptyEl) emptyEl.classList.add("hidden");
 
       await waitForSupabaseSdk(4000);
@@ -5464,7 +5488,7 @@
       const retryDelays = [0, 1500, 3000];
       for (let attempt = 0; attempt < retryDelays.length; attempt++) {
         if (retryDelays[attempt] > 0) {
-          if (loadingEl) loadingEl.classList.remove("hidden");
+          if (loadingEl) loadingEl.classList.add("hidden");
           if (emptyEl) emptyEl.classList.add("hidden");
           await new Promise(r => setTimeout(r, retryDelays[attempt]));
         }
@@ -5576,7 +5600,7 @@
       // Mostra estado de sincronização imediatamente (evita flash de "Nenhuma emissora encontrada")
       const loadingEl = document.getElementById("publicLoadingState");
       const emptyEl = document.getElementById("publicEmptyState");
-      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (loadingEl) loadingEl.classList.add("hidden");
       if (emptyEl) emptyEl.classList.add("hidden");
       lucide.createIcons();
 
