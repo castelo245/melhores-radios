@@ -1302,34 +1302,54 @@
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5">
-        <!-- Seção 1: Varredura Rápida via Radio Browser -->
+        <!-- Seção 1: Varredura Real de Emissoras Offline -->
         <div class="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/70">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h4 class="text-sm font-black text-slate-900">1. Rastrear Rádios Fora do Ar (Radio Browser)</h4>
+              <h4 class="text-sm font-black text-slate-900">1. Rastrear Rádios Fora do Ar (Teste Real + Radio Browser)</h4>
               <p class="text-xs text-slate-600 mt-0.5">
-                Cruza suas emissoras ativas (em lotes de 100) com o status ao vivo da base Radio Browser e identifica todas que caíram ou foram removidas.
+                Testa as emissoras ativas em lotes (incluindo rádios que não tocam no player, links quebrados, erro SSL ou fora do ar no Radio Browser).
               </p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Tipo de varredura:</label>
+              <select id="offlineScanMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="hybrid">Completa: Teste Real de Áudio + Radio Browser</option>
+                <option value="stream_only">Somente Teste Real de Áudio (Navegador)</option>
+                <option value="rb_only">Rápida: Apenas API Radio Browser + HTTP</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Quais emissoras testar:</label>
+              <select id="offlineScanScope" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                <option value="all">Todas as Emissoras Ativas (Brasil e Mundo)</option>
+                <option value="br">Somente Rádios do Brasil</option>
+              </select>
+            </div>
+            <div>
               <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ação ao encontrar offline:</label>
               <select id="offlineScanAction" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                 <option value="mark_offline">Mover para aba OFFLINE (mais seguro)</option>
                 <option value="delete">Excluir direto do Supabase</option>
-                <option value="report_only">Apenas rastrear e contar</option>
+                <option value="report_only">Apenas rastrear e listar</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Começar a partir de:</label>
+              <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Ponto de partida:</label>
               <select id="offlineScanStartMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                 <option value="resume">Continuar de onde parou</option>
                 <option value="restart">Recomeçar do início (0)</option>
               </select>
             </div>
           </div>
+
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="offlineTreatHttpAsDead" checked class="accent-rose-600 w-4 h-4" />
+            <span>Marcar links apenas <code class="px-1 py-0.5 rounded bg-slate-200 text-[10px]">http://</code> (sem HTTPS) como offline (navegadores bloqueiam no site)</span>
+          </label>
 
           <!-- Progresso -->
           <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2">
@@ -1354,6 +1374,9 @@
                 <span id="offlineScanFound" class="text-sm font-black text-rose-700">0</span>
               </div>
             </div>
+
+            <!-- Log em tempo real das últimas offline encontradas -->
+            <div id="offlineScanLiveLog" class="hidden max-h-32 overflow-y-auto rounded-lg bg-slate-950 text-slate-200 p-2.5 font-mono text-[11px] space-y-1"></div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -1365,7 +1388,7 @@
               <i data-lucide="pause" class="w-3.5 h-3.5"></i>
               <span>Pausar Varredura</span>
             </button>
-            <button type="button" id="btnDeleteDetectedOffline" onclick="deleteDetectedOfflineBatch()" class="hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition">
+            <button type="button" id="btnDeleteDetectedOffline" onclick="deleteDetectedOfflineBatch()" class="hidden inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               <span>Excluir Detectadas Agora</span>
             </button>
@@ -4969,7 +4992,23 @@
     let offlineScanLastId = "";
     let offlineScanStats = { checked: 0, online: 0, found: 0, totalActive: 0 };
     let offlineDetectedIds = [];
+    let offlineLiveLogLines = [];
     let purgeOfflineConfirmPending = false;
+
+    try {
+      const savedCursor = localStorage.getItem("mr_offline_scan_cursor");
+      if (savedCursor) offlineScanLastId = savedCursor;
+    } catch (e) {}
+
+    function appendOfflineScanLog(text) {
+      offlineLiveLogLines.unshift(text);
+      if (offlineLiveLogLines.length > 30) offlineLiveLogLines.length = 30;
+      const box = document.getElementById("offlineScanLiveLog");
+      if (box) {
+        box.classList.remove("hidden");
+        box.innerHTML = offlineLiveLogLines.map(l => `<div class="truncate">${l}</div>`).join("");
+      }
+    }
 
     async function openOfflineScannerModal() {
       const modal = document.getElementById("offlineScannerModal");
@@ -5023,17 +5062,118 @@
     }
 
     async function fetchRadioBrowserByUuids(uuids) {
-      const query = `uuids=${encodeURIComponent(uuids.join(","))}`;
-      for (const mirror of RADIO_BROWSER_MIRRORS) {
-        try {
-          const resp = await fetch(`${mirror}/json/stations/byuuid?${query}`, { cache: "no-store" });
-          if (resp.ok) {
-            const json = await resp.json();
-            if (Array.isArray(json)) return json;
-          }
-        } catch (e) {}
+      if (!uuids || uuids.length === 0) return [];
+      const results = [];
+      // Quebra em grupos de 40 UUIDs para evitar URL muito longa
+      for (let i = 0; i < uuids.length; i += 40) {
+        const chunk = uuids.slice(i, i + 40);
+        const query = `uuids=${encodeURIComponent(chunk.join(","))}`;
+        let chunkData = null;
+        for (const mirror of RADIO_BROWSER_MIRRORS) {
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 7000);
+            const resp = await fetch(`${mirror}/json/stations/byuuid?${query}`, { cache: "no-store", signal: ctrl.signal });
+            clearTimeout(t);
+            if (resp.ok) {
+              const json = await resp.json();
+              if (Array.isArray(json)) { chunkData = json; break; }
+            }
+          } catch (e) {}
+        }
+        if (chunkData) results.push(...chunkData);
+        else return null;
       }
-      return null;
+      return results;
+    }
+
+    // Testa se uma URL de stream realmente responde/toca no navegador
+    function testSingleStreamInBrowser(url, treatHttpAsDead) {
+      return new Promise((resolve) => {
+        const cleanUrl = (url || "").trim();
+        if (!cleanUrl) return resolve({ ok: false, reason: "Sem URL" });
+
+        const lower = cleanUrl.toLowerCase();
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+          return resolve({ ok: false, reason: "URL inválida" });
+        }
+        if (treatHttpAsDead && lower.startsWith("http://") && window.location.protocol === "https:") {
+          return resolve({ ok: false, reason: "HTTP bloqueado em site HTTPS" });
+        }
+
+        // Para streams HLS (.m3u8), verifica se o manifesto responde via fetch
+        if (lower.includes(".m3u8")) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => { ctrl.abort(); resolve({ ok: false, reason: "HLS Timeout" }); }, 5000);
+          fetch(cleanUrl, { mode: "no-cors", cache: "no-store", signal: ctrl.signal })
+            .then(() => { clearTimeout(timer); resolve({ ok: true }); })
+            .catch(() => { clearTimeout(timer); resolve({ ok: false, reason: "HLS fora do ar" }); });
+          return;
+        }
+
+        // Para streams de áudio (MP3, AAC, OGG, Icecast, Shoutcast), testa via <audio preload="metadata">
+        let settled = false;
+        const probe = document.createElement("audio");
+        probe.preload = "metadata";
+        probe.muted = true;
+
+        const finish = (ok, reason = "") => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          probe.removeEventListener("loadedmetadata", onOk);
+          probe.removeEventListener("canplay", onOk);
+          probe.removeEventListener("progress", onOk);
+          probe.removeEventListener("error", onErr);
+          try { probe.pause(); probe.removeAttribute("src"); probe.load(); } catch (e) {}
+          resolve({ ok, reason });
+        };
+
+        const onOk = () => finish(true);
+        const onErr = () => finish(false, "Stream com erro / 404");
+
+        const timer = setTimeout(() => finish(false, "Sem resposta (Timeout 5s)"), 5000);
+
+        probe.addEventListener("loadedmetadata", onOk);
+        probe.addEventListener("canplay", onOk);
+        probe.addEventListener("progress", onOk);
+        probe.addEventListener("error", onErr);
+
+        try {
+          probe.src = cleanUrl;
+          probe.load();
+        } catch (e) {
+          finish(false, "Erro ao abrir stream");
+        }
+      });
+    }
+
+    async function testStationsBatchInBrowser(stations, treatHttpAsDead, concurrency = 10) {
+      const results = new Map();
+      let idx = 0;
+
+      async function worker() {
+        while (idx < stations.length && !offlineScanStopRequested) {
+          const current = stations[idx++];
+          if (!current) continue;
+          // AutoDJ próprio nunca é marcado offline por teste de URL
+          if (current.payload?.stationType === "autodj") {
+            results.set(current.id, { ok: true });
+            continue;
+          }
+          const primaryUrl = current.stream_primary || current.payload?.streamPrimary || "";
+          const altUrl = current.payload?.streamAlt || "";
+          let res = await testSingleStreamInBrowser(primaryUrl, treatHttpAsDead);
+          if (!res.ok && altUrl && altUrl !== primaryUrl) {
+            res = await testSingleStreamInBrowser(altUrl, treatHttpAsDead);
+          }
+          results.set(current.id, res);
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(concurrency, stations.length) }, () => worker());
+      await Promise.all(workers);
+      return results;
     }
 
     function stopOfflineCloudScan() {
@@ -5051,11 +5191,18 @@
 
       const startMode = document.getElementById("offlineScanStartMode")?.value || "resume";
       const actionMode = document.getElementById("offlineScanAction")?.value || "mark_offline";
+      const scanMode = document.getElementById("offlineScanMode")?.value || "hybrid";
+      const scopeMode = document.getElementById("offlineScanScope")?.value || "all";
+      const treatHttpAsDead = document.getElementById("offlineTreatHttpAsDead")?.checked !== false;
 
       if (startMode === "restart") {
         offlineScanLastId = "";
         offlineScanStats = { checked: 0, online: 0, found: 0, totalActive: 0 };
         offlineDetectedIds = [];
+        offlineLiveLogLines = [];
+        try { localStorage.removeItem("mr_offline_scan_cursor"); } catch (e) {}
+        const logBox = document.getElementById("offlineScanLiveLog");
+        if (logBox) { logBox.innerHTML = ""; logBox.classList.add("hidden"); }
       }
 
       offlineScanRunning = true;
@@ -5068,83 +5215,120 @@
 
       try {
         if (offlineScanStats.totalActive === 0) {
-          const { count } = await supabaseClient
+          let countQ = supabaseClient
             .from("radios")
             .select("id", { count: "exact", head: true })
-            .eq("status", "ACTIVE")
-            .like("id", "rb_%");
+            .eq("status", "ACTIVE");
+          if (scopeMode === "br") countQ = countQ.ilike("country", "brasil");
+          const { count } = await countQ;
           offlineScanStats.totalActive = count || 0;
         }
 
         if (offlineScanStats.totalActive === 0) {
-          updateOfflineScanUI("Nenhuma rádio importada do Radio Browser (rb_*) ativa encontrada.");
+          updateOfflineScanUI("Nenhuma emissora ativa encontrada neste filtro.");
           return;
         }
 
-        const BATCH_SIZE = 100;
+        const BATCH_SIZE = scanMode === "rb_only" ? 80 : 30;
         while (!offlineScanStopRequested) {
           let q = supabaseClient
             .from("radios")
-            .select("id")
+            .select("id, name, country, stream_primary, payload")
             .eq("status", "ACTIVE")
-            .like("id", "rb_%")
             .order("id", { ascending: true })
             .limit(BATCH_SIZE);
 
-          if (offlineScanLastId) {
-            q = q.gt("id", offlineScanLastId);
-          }
+          if (scopeMode === "br") q = q.ilike("country", "brasil");
+          if (offlineScanLastId) q = q.gt("id", offlineScanLastId);
 
           const { data: rows, error } = await q;
           if (error) throw error;
           if (!rows || rows.length === 0) {
+            offlineScanLastId = "";
+            try { localStorage.removeItem("mr_offline_scan_cursor"); } catch (e) {}
             updateOfflineScanUI("Varredura concluída com sucesso!");
             showToast("Varredura Concluída!", `Verificadas: ${offlineScanStats.checked} | Offline encontradas: ${offlineScanStats.found}.`, "success");
             break;
           }
 
           offlineScanLastId = rows[rows.length - 1].id;
-          const uuids = rows.map(r => r.id.replace(/^rb_/, ""));
+          try { localStorage.setItem("mr_offline_scan_cursor", offlineScanLastId); } catch (e) {}
 
-          updateOfflineScanUI(`Consultando lote de ${rows.length} emissoras na API Radio Browser...`);
-          const rbStations = await fetchRadioBrowserByUuids(uuids);
-          if (!rbStations) {
-            updateOfflineScanUI("API Radio Browser oscilou neste lote. Pausado com segurança — clique em Iniciar para continuar.");
-            showToast("Aviso", "Servidores do Radio Browser ocupados. Clique em Iniciar para retomar de onde parou.", "warning");
-            break;
+          const offlineReasons = new Map();
+
+          // 1) Verificação na API Radio Browser (para rádios rb_*)
+          if (scanMode === "hybrid" || scanMode === "rb_only") {
+            const rbRows = rows.filter(r => r.id.startsWith("rb_"));
+            if (rbRows.length > 0) {
+              updateOfflineScanUI(`Consultando lote de ${rows.length} rádios no Radio Browser...`);
+              const uuids = rbRows.map(r => r.id.replace(/^rb_/, ""));
+              const rbStations = await fetchRadioBrowserByUuids(uuids);
+              if (rbStations) {
+                const rbMap = new Map(rbStations.map(s => ["rb_" + s.stationuuid, s]));
+                for (const r of rbRows) {
+                  const st = rbMap.get(r.id);
+                  if (!st) {
+                    offlineReasons.set(r.id, "Removida do Radio Browser");
+                  } else if (st.lastcheckok !== 1) {
+                    offlineReasons.set(r.id, "Offline no Radio Browser");
+                  }
+                }
+              }
+            }
           }
 
-          const okSet = new Set();
-          for (const st of rbStations) {
-            if (st && st.stationuuid && st.lastcheckok === 1) {
-              okSet.add("rb_" + st.stationuuid);
+          // 2) Verificação HTTP sem HTTPS (no modo rb_only também pega links mortos)
+          if (scanMode === "rb_only" && treatHttpAsDead) {
+            for (const r of rows) {
+              if (offlineReasons.has(r.id)) continue;
+              const u = (r.stream_primary || r.payload?.streamPrimary || "").trim().toLowerCase();
+              if (!u || (u.startsWith("http://") && window.location.protocol === "https:")) {
+                offlineReasons.set(r.id, "Sem HTTPS válido");
+              }
+            }
+          }
+
+          // 3) Teste real de áudio/conexão no navegador para as que passaram na etapa 1
+          if (scanMode === "hybrid" || scanMode === "stream_only") {
+            const toTestLive = rows.filter(r => !offlineReasons.has(r.id));
+            if (toTestLive.length > 0) {
+              updateOfflineScanUI(`Testando conexão real do áudio (${toTestLive.length} emissoras neste lote)...`);
+              const liveResults = await testStationsBatchInBrowser(toTestLive, treatHttpAsDead, 10);
+              for (const [id, res] of liveResults.entries()) {
+                if (!res.ok) {
+                  offlineReasons.set(id, res.reason || "Não respondeu ao teste");
+                }
+              }
             }
           }
 
           const batchOfflineIds = [];
           for (const r of rows) {
             offlineScanStats.checked++;
-            if (okSet.has(r.id)) {
-              offlineScanStats.online++;
-            } else {
+            if (offlineReasons.has(r.id)) {
               offlineScanStats.found++;
               batchOfflineIds.push(r.id);
               if (actionMode === "report_only") {
                 offlineDetectedIds.push(r.id);
               }
+              appendOfflineScanLog(`❌ ${r.name || r.id} — ${offlineReasons.get(r.id)}`);
+            } else {
+              offlineScanStats.online++;
             }
           }
 
           if (batchOfflineIds.length > 0) {
             if (actionMode === "delete") {
-              await supabaseClient.from("radios").delete().in("id", batchOfflineIds);
+              const { error: delErr } = await supabaseClient.from("radios").delete().in("id", batchOfflineIds);
+              if (delErr) throw new Error("Permissão/Erro ao excluir no Supabase: " + delErr.message);
             } else if (actionMode === "mark_offline") {
-              await supabaseClient.from("radios").update({ status: "OFFLINE" }).in("id", batchOfflineIds);
+              const { error: updErr } = await supabaseClient.from("radios").update({ status: "OFFLINE" }).in("id", batchOfflineIds);
+              if (updErr) throw new Error("Permissão/Erro ao mover para OFFLINE: " + updErr.message);
             }
           }
 
-          updateOfflineScanUI(`Verificando banco... (${offlineScanStats.checked.toLocaleString("pt-BR")} / ${offlineScanStats.totalActive.toLocaleString("pt-BR")})`);
-          await new Promise(r => setTimeout(r, 180));
+          updateOfflineScanUI(`Verificando... (${offlineScanStats.checked.toLocaleString("pt-BR")} / ${offlineScanStats.totalActive.toLocaleString("pt-BR")})`);
+          await new Promise(r => setTimeout(r, 120));
         }
 
         if (offlineScanStopRequested) {
@@ -5153,7 +5337,7 @@
       } catch (err) {
         console.error("Erro na varredura offline:", err);
         updateOfflineScanUI(`Erro durante a varredura: ${err.message || err}`);
-        showToast("Erro", "A varredura foi interrompida por erro de rede. Você pode retomar de onde parou.", "error");
+        showToast("Erro na Varredura", err.message || "Interrompida por erro.", "error");
       } finally {
         offlineScanRunning = false;
         if (startBtn) startBtn.classList.remove("hidden");
