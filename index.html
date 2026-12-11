@@ -545,80 +545,79 @@
       <!-- CONTEÚDO PRINCIPAL À DIREITA -->
       <div class="lg:col-span-9 space-y-4">
 
-        <!-- HERO BANNER AZUL GRANDE (Texto exato solicitado + Busca de Rádio) -->
-        <section class="rounded-2xl bg-gradient-to-br from-[#141096] via-[#1c18b4] to-[#2822cf] text-white p-5 sm:p-7 shadow-lg">
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
-            <div class="xl:col-span-6">
-              <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight text-white">
+        <!-- PAINEL UNIFICADO DE BUSCA E FILTROS -->
+        <section class="r10-card rounded-2xl shadow-md overflow-hidden">
+          <!-- Topo Azul Royal: Título + Campo de Busca Único -->
+          <div class="bg-gradient-to-br from-[#141096] via-[#1c18b4] to-[#2822cf] text-white p-4 sm:p-6 space-y-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <h2 class="text-xl sm:text-2xl font-extrabold leading-tight tracking-tight text-white">
                 Melhores Rádios - Seu guia completo de rádios
               </h2>
             </div>
 
-            <div class="xl:col-span-6 space-y-2">
-              <div class="flex flex-col sm:flex-row gap-2">
-                <div class="relative flex-1">
-                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                  <input
-                    type="text"
-                    id="publicSearchInput"
-                    oninput="onPublicSearchInput()"
-                    placeholder="Buscar rádio por nome, frequência, cidade, estado ou segmento..."
-                    class="w-full pl-10 pr-9 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400"
-                  />
-                  <button onclick="clearPublicSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
-                    <i data-lucide="x-circle" class="w-4 h-4"></i>
-                  </button>
-                </div>
-
-                <select
-                  id="searchScopeSelect"
-                  onchange="fetchPublicPage(true)"
-                  class="sm:w-40 py-3 px-3 rounded-xl bg-white/95 text-slate-800 text-xs font-bold shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
-                >
-                  <option value="completo">Completo (Tudo)</option>
-                  <option value="nome">Nome da Rádio</option>
-                  <option value="cidade">Cidade</option>
-                  <option value="estado">Estado (UF)</option>
-                  <option value="pais">País</option>
-                </select>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  id="publicSearchInput"
+                  oninput="onPublicSearchInput()"
+                  placeholder="Buscar rádio por nome, frequência, cidade, estado ou segmento..."
+                  class="w-full pl-10 pr-9 py-3 rounded-xl bg-white text-slate-900 placeholder-slate-400 text-sm font-medium shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+                <button onclick="clearPublicSearch()" id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                  <i data-lucide="x-circle" class="w-4 h-4"></i>
+                </button>
               </div>
+
+              <select
+                id="searchScopeSelect"
+                onchange="fetchPublicPage(true)"
+                class="sm:w-44 py-3 px-3 rounded-xl bg-white/95 text-slate-800 text-xs font-bold shadow-md focus:outline-none focus:ring-2 focus:ring-amber-400 cursor-pointer"
+              >
+                <option value="completo">Buscar em Tudo</option>
+                <option value="nome">Nome da Rádio</option>
+                <option value="cidade">Cidade</option>
+                <option value="estado">Estado (UF)</option>
+                <option value="pais">País</option>
+              </select>
             </div>
           </div>
-        </section>
 
-        <!-- Barra de Abas Principais + Sub-Filtros Contextuais -->
-        <section class="r10-card rounded-2xl shadow-sm p-3 sm:p-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="setPublicTab('top')" id="tab-top" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-navy-900 text-white shadow-sm transition">
-              <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
-              <span>Top Rádios</span>
-            </button>
-            <button onclick="setPublicTab('novas')" id="tab-novas" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
-              <span>Recém Chegadas</span>
-              <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-orange-100 text-orange-800 font-extrabold">NEW</span>
-            </button>
-            <button onclick="setPublicTab('brasil')" id="tab-brasil" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
-              <span>Rádios Brasil</span>
-            </button>
-            <button onclick="setPublicTab('mundiais')" id="tab-mundiais" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              <i data-lucide="globe" class="w-4 h-4 text-cyan-600"></i>
-              <span>Rádios Mundiais</span>
-            </button>
-            <button onclick="setPublicTab('segmento')" id="tab-segmento" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              <i data-lucide="music" class="w-4 h-4 text-purple-600"></i>
-              <span>Por Segmento</span>
-            </button>
-            <button onclick="setPublicTab('favoritos')" id="tab-favoritos" class="pub-tab-btn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-              <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
-              <span>Favoritos</span>
-              <span id="favCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
-            </button>
+          <!-- Base do Mesmo Card: Abas Rápidas + Sub-Filtros -->
+          <div class="p-3 sm:p-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setPublicTab('top')" id="tab-top" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-navy-900 text-white shadow-sm transition">
+                <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i>
+                <span>Top Rádios</span>
+              </button>
+              <button onclick="setPublicTab('novas')" id="tab-novas" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <span>Recém Chegadas</span>
+                <span class="px-1.5 py-0.5 text-[10px] rounded-full bg-orange-100 text-orange-800 font-extrabold">NEW</span>
+              </button>
+              <button onclick="setPublicTab('brasil')" id="tab-brasil" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="map-pin" class="w-4 h-4 text-emerald-600"></i>
+                <span>Rádios Brasil</span>
+              </button>
+              <button onclick="setPublicTab('mundiais')" id="tab-mundiais" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="globe" class="w-4 h-4 text-cyan-600"></i>
+                <span>Rádios Mundiais</span>
+              </button>
+              <button onclick="setPublicTab('segmento')" id="tab-segmento" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="music" class="w-4 h-4 text-purple-600"></i>
+                <span>Por Segmento</span>
+              </button>
+              <button onclick="setPublicTab('favoritos')" id="tab-favoritos" class="pub-tab-btn flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                <i data-lucide="star" class="w-4 h-4 text-amber-500"></i>
+                <span>Favoritos</span>
+                <span id="favCountBadge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+              </button>
+            </div>
+
+            <!-- Contextual Sub-Filters -->
+            <div id="subFilterArea" class="hidden mt-3.5 pt-3.5 border-t border-slate-100"></div>
           </div>
-
-          <!-- Contextual Sub-Filters -->
-          <div id="subFilterArea" class="hidden mt-3.5 pt-3.5 border-t border-slate-100"></div>
         </section>
 
         <!-- Results Header -->
@@ -2046,9 +2045,13 @@
           return;
         }
 
+        // Só pede contagem na 1ª página (e usa "estimated" quando sem filtro de texto para abrir em milissegundos!)
+        const selectOpts = reset
+          ? { count: (query || state.publicTab === "favoritos") ? "exact" : "estimated" }
+          : undefined;
         let req = supabaseClient
           .from("radios")
-          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload", { count: "exact" })
+          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload", selectOpts)
           .eq("status", "ACTIVE");
 
         if (state.publicTab === "brasil") {
@@ -2114,7 +2117,11 @@
         }
 
         publicOffset += batch.length;
-        publicTotalCount = typeof count === "number" ? count : publicDisplayedList.length;
+        if (reset) {
+          publicTotalCount = typeof count === "number" ? count : publicDisplayedList.length;
+        } else if (publicTotalCount < publicDisplayedList.length) {
+          publicTotalCount = publicDisplayedList.length;
+        }
 
         if (showFeedback) {
           showToast("Nuvem Atualizada!", `Exibindo ${publicDisplayedList.length} de ${publicTotalCount} emissoras ativas.`, "success");
@@ -2146,7 +2153,7 @@
         const statuses = ["ACTIVE", "PENDING", "REJECTED", "OFFLINE"];
         const counts = await Promise.all(
           statuses.map(st =>
-            supabaseClient.from("radios").select("id", { count: "exact", head: true }).eq("status", st)
+            supabaseClient.from("radios").select("id", { count: st === "ACTIVE" ? "estimated" : "exact", head: true }).eq("status", st)
           )
         );
         const [cActive, cPending, cRejected, cOffline] = counts.map(r => r.count || 0);
@@ -2178,9 +2185,12 @@
 
       try {
         const search = (document.getElementById("adminSearchInput")?.value || "").trim();
+        const admSelectOpts = reset
+          ? { count: (search || state.adminFilter === "PENDING" || state.adminFilter === "OFFLINE") ? "exact" : "estimated" }
+          : undefined;
         let req = supabaseClient
           .from("radios")
-          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload", { count: "exact" });
+          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload", admSelectOpts);
 
         if (state.adminFilter !== "ALL") {
           req = req.eq("status", state.adminFilter);
@@ -2229,12 +2239,12 @@
         if (showFeedback) showToast("Sem Conexão", "Cliente Supabase não inicializado.", "error");
         return;
       }
-      await fetchAdminKPIsFromCloud();
       if (state.activeModule === "admin" && state.adminUnlocked) {
-        await fetchAdminPage(true);
+        await Promise.all([fetchAdminKPIsFromCloud(), fetchAdminPage(true)]);
         if (showFeedback) showToast("Painel Atualizado!", `Exibindo ${adminDisplayedList.length} de ${adminTotalCount} emissoras nesta fila.`, "success");
       } else {
         await fetchPublicPage(true, showFeedback);
+        fetchAdminKPIsFromCloud(); // Atualiza badge em segundo plano sem travar a tela
       }
     }
 
