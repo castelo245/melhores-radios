@@ -5284,21 +5284,32 @@
           }
         }
 
-        const BATCH_SIZE = scanMode === "rb_only" ? 80 : 50;
+        // Consulta pura pela Chave Primária (id > lastId) sem filtros no SQL:
+        // evita 100% o erro "canceling statement due to statement timeout" em 52.000+ linhas!
+        const RAW_FETCH_LIMIT = 150;
         while (!offlineScanStopRequested) {
-          // Consulta leve: NÃO busca a coluna payload (evita timeout no Supabase!)
-          let q = supabaseClient
-            .from("radios")
-            .select("id, name, stream_primary")
-            .eq("status", "ACTIVE")
-            .order("id", { ascending: true })
-            .limit(BATCH_SIZE);
+          let rows = null;
+          let fetchErr = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            let q = supabaseClient
+              .from("radios")
+              .select("id, status, name, country, stream_primary")
+              .order("id", { ascending: true })
+              .limit(RAW_FETCH_LIMIT);
 
-          if (scopeMode === "br") q = q.ilike("country", "brasil");
-          if (offlineScanLastId) q = q.gt("id", offlineScanLastId);
+            if (offlineScanLastId) q = q.gt("id", offlineScanLastId);
 
-          const { data: rows, error } = await q;
-          if (error) throw new Error(error.message || "Falha ao consultar lote no Supabase");
+            const res = await q;
+            if (!res.error) {
+              rows = res.data;
+              fetchErr = null;
+              break;
+            }
+            fetchErr = res.error;
+            await new Promise(r => setTimeout(r, 800));
+          }
+
+          if (fetchErr) throw new Error(fetchErr.message || "Falha ao consultar lote no Supabase");
           if (!rows || rows.length === 0) {
             offlineScanLastId = "";
             try { localStorage.removeItem("mr_offline_scan_cursor"); } catch (e) {}
@@ -5310,11 +5321,27 @@
           offlineScanLastId = rows[rows.length - 1].id;
           try { localStorage.setItem("mr_offline_scan_cursor", offlineScanLastId); } catch (e) {}
 
+          // Filtra no navegador (0ms) apenas as ATIVAS e do país escolhido
+          const targetRows = rows.filter(r => {
+            if ((r.status || "").toUpperCase() !== "ACTIVE") return false;
+            if (scopeMode === "br") {
+              const c = (r.country || "").trim().toLowerCase();
+              if (c !== "brasil" && c !== "brazil") return false;
+            }
+            return true;
+          });
+
+          if (targetRows.length === 0) {
+            const totalLbl = offlineScanStats.totalActive > 0 ? offlineScanStats.totalActive.toLocaleString("pt-BR") : "?";
+            updateOfflineScanUI(`Avançando índice... (${offlineScanStats.checked.toLocaleString("pt-BR")} / ${totalLbl})`);
+            continue;
+          }
+
           const offlineReasons = new Map();
 
           // 1) Verificação na API Radio Browser (para rádios rb_*)
           if (scanMode === "hybrid" || scanMode === "rb_only") {
-            const rbRows = rows.filter(r => r.id.startsWith("rb_"));
+            const rbRows = targetRows.filter(r => r.id.startsWith("rb_"));
             if (rbRows.length > 0) {
               updateOfflineScanUI(`Consultando ${rbRows.length} rádios no Radio Browser...`);
               const uuids = rbRows.map(r => r.id.replace(/^rb_/, ""));
@@ -5335,7 +5362,7 @@
 
           // 2) Verificação HTTP sem HTTPS (no modo rb_only)
           if (scanMode === "rb_only" && treatHttpAsDead) {
-            for (const r of rows) {
+            for (const r of targetRows) {
               if (offlineReasons.has(r.id)) continue;
               const u = (r.stream_primary || "").trim().toLowerCase();
               if (!u || (u.startsWith("http://") && window.location.protocol === "https:")) {
@@ -5346,7 +5373,7 @@
 
           // 3) Teste real de áudio/conexão no navegador (25 simultâneos, 3s timeout)
           if (scanMode === "hybrid" || scanMode === "stream_only") {
-            const toTestLive = rows.filter(r => !offlineReasons.has(r.id));
+            const toTestLive = targetRows.filter(r => !offlineReasons.has(r.id));
             if (toTestLive.length > 0) {
               updateOfflineScanUI(`Testando áudio ao vivo (${toTestLive.length} rádios em paralelo)...`);
               const liveResults = await testStationsBatchInBrowser(toTestLive, treatHttpAsDead, 25, () => offlineScanStopRequested);
@@ -5359,7 +5386,7 @@
           }
 
           const batchOfflineIds = [];
-          for (const r of rows) {
+          for (const r of targetRows) {
             offlineScanStats.checked++;
             if (offlineReasons.has(r.id)) {
               offlineScanStats.found++;
@@ -5373,10 +5400,10 @@
             }
           }
 
-          // Grava exclusão/alteração em blocos pequenos de 25 IDs para evitar timeout no banco
+          // Grava exclusão/alteração em blocos pequenos de 20 IDs para evitar timeout no banco
           if (batchOfflineIds.length > 0 && actionMode !== "report_only") {
-            for (let k = 0; k < batchOfflineIds.length; k += 25) {
-              const idChunk = batchOfflineIds.slice(k, k + 25);
+            for (let k = 0; k < batchOfflineIds.length; k += 20) {
+              const idChunk = batchOfflineIds.slice(k, k + 20);
               if (actionMode === "delete") {
                 const { error: delErr } = await supabaseClient.from("radios").delete().in("id", idChunk);
                 if (delErr) throw new Error("Erro ao excluir no Supabase: " + delErr.message);
@@ -5389,7 +5416,7 @@
 
           const totalLbl = offlineScanStats.totalActive > 0 ? offlineScanStats.totalActive.toLocaleString("pt-BR") : "?";
           updateOfflineScanUI(`Verificando... (${offlineScanStats.checked.toLocaleString("pt-BR")} / ${totalLbl})`);
-          await new Promise(r => setTimeout(r, 50));
+          await new Promise(r => setTimeout(r, 40));
         }
 
         if (offlineScanStopRequested) {
