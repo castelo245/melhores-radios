@@ -1112,11 +1112,15 @@
             <i data-lucide="cloud" class="w-3.5 h-3.5 text-indigo-600"></i>
             <span>Banco Nuvem</span>
           </button>
-          <button onclick="openChangeAdminPasswordModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold transition">
-            <i data-lucide="key-round" class="w-3.5 h-3.5 text-cyan-700"></i>
-            <span>Senha</span>
+          <span id="adminSessionRoleBadge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span id="adminSessionRoleLabel">Master</span>
+          </span>
+          <button id="adminManageAccessBtn" onclick="openChangeAdminPasswordModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold transition" title="Alterar sua senha mestre ou criar/revogar senhas de acesso para outras pessoas">
+            <i data-lucide="users-round" class="w-3.5 h-3.5 text-cyan-700"></i>
+            <span>Acessos &amp; Senhas</span>
           </button>
-          <button onclick="openResetDbConfirmModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
+          <button id="adminResetDbBtn" onclick="openResetDbConfirmModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Zerar</span>
           </button>
@@ -1222,7 +1226,7 @@
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-20 sm:h-22 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0 flex-1">
         <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-navy-800 border border-cyan-500/30 shrink-0 shadow">
-          <img id="playerStationLogo" src="https://placehold.co/200x200/07142e/00e5ff?text=RADIO" alt="Logo Rádio" class="w-full h-full object-cover" />
+          <img id="playerStationLogo" src="" alt="Logo Rádio" onerror="handleStationLogoError(this)" class="w-full h-full object-cover" />
           <div id="playerEqualizer" class="hidden absolute inset-0 bg-navy-950/60 flex items-end justify-center gap-1 p-2.5">
             <span class="bar-1 w-1 bg-cyan-400 rounded-full h-2"></span>
             <span class="bar-2 w-1 bg-amber-400 rounded-full h-4"></span>
@@ -1516,32 +1520,94 @@
   </div>
 
   <div id="changeAdminPassModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 text-slate-900">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-          <i data-lucide="key-round" class="w-5 h-5 text-cyan-600"></i>
-          <span>Alterar Senha do Administrador</span>
+          <i data-lucide="shield-check" class="w-5 h-5 text-cyan-600"></i>
+          <span>Segurança, Senha Mestre &amp; Acessos</span>
         </h3>
         <button onclick="closeChangeAdminPasswordModal()" class="text-slate-400 hover:text-slate-600 p-1">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <div class="space-y-3 text-left">
+
+      <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="secTabBtn_guests" onclick="switchSecurityTab('guests')" class="flex-1 py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-navy-900 shadow-sm transition">
+          Senhas Liberadas
+        </button>
+        <button type="button" id="secTabBtn_master" onclick="switchSecurityTab('master')" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+          Minha Senha Mestre
+        </button>
+      </div>
+
+      <div id="secTabPanel_guests" class="space-y-4 text-left">
+        <div class="p-3.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs text-cyan-950 leading-relaxed">
+          Crie senhas individuais somente para quem você confiar. Quem entrar com senha de convidado <strong>não pode</strong> alterar a senha mestre, gerenciar acessos nem clicar em <strong>Zerar Base</strong>.
+        </div>
+
+        <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-xs font-extrabold text-slate-800">Liberar Nova Senha de Acesso</p>
+          <div class="grid sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nome / Função <span class="text-red-500">*</span></label>
+              <input type="text" id="newGuest_label" placeholder="Ex: João - Cadastro" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Senha (mín. 6 caracteres) <span class="text-red-500">*</span></label>
+              <div class="flex gap-1.5">
+                <input type="text" id="newGuest_pass" placeholder="Ex: MR-4829" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+                <button type="button" onclick="generateRandomGuestPass()" class="px-2.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold shrink-0" title="Gerar senha aleatória">Gerar</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="createGuestAccessKey()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-extrabold">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>Criar e Liberar Senha</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-extrabold text-slate-800">Acessos Ativos</p>
+            <span id="guestKeysSyncStatus" class="text-[11px] font-semibold text-slate-500"></span>
+          </div>
+          <div id="guestKeysListWrap" class="space-y-2 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <details class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600">
+          <summary class="font-bold text-slate-800 cursor-pointer">Como fazer as senhas liberadas funcionarem no celular/PC de outra pessoa?</summary>
+          <p class="mt-2 leading-relaxed">Para sincronizar senhas liberadas entre dispositivos diferentes, execute este comando <strong>uma única vez</strong> no SQL Editor do seu Supabase (ele não altera nenhuma rádio existente):</p>
+          <pre class="mt-2 p-2.5 rounded-lg bg-slate-900 text-cyan-300 overflow-x-auto text-[10px] leading-relaxed select-all">CREATE TABLE IF NOT EXISTS public.mr_admin_access_keys (
+  id text PRIMARY KEY,
+  label text NOT NULL,
+  pass_hash text NOT NULL,
+  created_at timestamptz DEFAULT now(),
+  active boolean DEFAULT true
+);
+ALTER TABLE public.mr_admin_access_keys ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "allow_read_access_keys" ON public.mr_admin_access_keys FOR SELECT USING (true);
+CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL USING (true) WITH CHECK (true);</pre>
+        </details>
+      </div>
+
+      <div id="secTabPanel_master" class="hidden space-y-3 text-left">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Senha Atual <span class="text-red-500">*</span></label>
-          <input type="password" id="chgPass_current" placeholder="Digite sua senha atual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Senha Mestre Atual <span class="text-red-500">*</span></label>
+          <input type="password" id="chgPass_current" placeholder="Digite sua senha mestre atual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nova Senha (mínimo 4 caracteres) <span class="text-red-500">*</span></label>
-          <input type="password" id="chgPass_new" placeholder="Digite a nova senha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nova Senha Mestre (mínimo 6 caracteres) <span class="text-red-500">*</span></label>
+          <input type="password" id="chgPass_new" placeholder="Digite a nova senha mestre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar Nova Senha <span class="text-red-500">*</span></label>
-          <input type="password" id="chgPass_confirm" placeholder="Repita a nova senha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
+          <input type="password" id="chgPass_confirm" placeholder="Repita a nova senha mestre" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button onclick="closeChangeAdminPasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
-          <button onclick="submitChangeAdminPassword()" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-extrabold">Salvar Nova Senha</button>
+          <button type="button" onclick="closeChangeAdminPasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="button" onclick="submitChangeAdminPassword()" class="px-5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-extrabold">Salvar Senha Mestre</button>
         </div>
       </div>
     </div>
@@ -1989,6 +2055,99 @@
     let publicDisplayedList = [];
     let publicSearchTimer = null;
 
+    // Cache ultrarrápido em memória + localStorage (abertura instantânea e troca de aba em 0ms)
+    const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000;
+    const publicQueryCache = new Map();
+    const publicCountCache = new Map();
+    const FAST_CACHE_PREFIX = "mr_fast_cache_v2_";
+    let publicFetchSeq = 0;
+
+    function buildPublicFilterKey(query, scope) {
+      return [
+        state.publicTab,
+        state.selectedStateFilter || "",
+        state.selectedCityFilter || "",
+        state.selectedCountryFilter || "",
+        state.selectedSegmentFilter || "",
+        scope || "completo",
+        (query || "").toLowerCase(),
+        state.publicTab === "favoritos" ? state.favorites.slice().sort().join(",") : ""
+      ].join("|");
+    }
+
+    function saveFastTabCache(tabName, list, total) {
+      if (tabName !== "top" && tabName !== "novas") return;
+      try {
+        const slim = list.slice(0, 25).map(s => ({
+          id: s.id, status: s.status, name: s.name, city: s.city, state: s.state,
+          country: s.country, streamPrimary: s.streamPrimary, listeners: s.listeners,
+          logo: (s.logo && s.logo.startsWith("data:image") && s.logo.length > 4000) ? "" : s.logo,
+          frequency: s.frequency, slogan: s.slogan, segments: s.segments || [],
+          stationType: s.stationType, website: s.website, whatsapp1: s.whatsapp1,
+          phone1: s.phone1, instagram: s.instagram, facebook: s.facebook, youtube: s.youtube,
+          extraInfo: s.extraInfo
+        }));
+        localStorage.setItem(FAST_CACHE_PREFIX + tabName, JSON.stringify({ ts: Date.now(), total, list: slim }));
+      } catch (e) {}
+    }
+
+    function loadFastTabCache(tabName) {
+      if (tabName !== "top" && tabName !== "novas") return null;
+      try {
+        const raw = localStorage.getItem(FAST_CACHE_PREFIX + tabName);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.list) || parsed.list.length === 0) return null;
+        if (Date.now() - (parsed.ts || 0) > 6 * 60 * 60 * 1000) return null;
+        return parsed;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function renderPublicSkeletonCards(count = 6) {
+      const grid = document.getElementById("stationsGrid");
+      if (!grid) return;
+      grid.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="bg-white/95 rounded-2xl border border-slate-200 p-4 shadow-sm animate-pulse">
+          <div class="flex items-start gap-3.5">
+            <div class="w-16 h-16 rounded-2xl bg-slate-200 shrink-0"></div>
+            <div class="flex-1 space-y-2 pt-1">
+              <div class="h-3.5 bg-slate-200 rounded w-3/4"></div>
+              <div class="h-3 bg-slate-100 rounded w-1/2"></div>
+              <div class="flex gap-1.5 pt-1">
+                <div class="h-4 bg-slate-200 rounded w-14"></div>
+                <div class="h-4 bg-slate-100 rounded w-16"></div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-between">
+            <div class="h-2.5 bg-slate-100 rounded w-2/3"></div>
+            <div class="h-2.5 bg-slate-200 rounded w-12"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function populateSidebarTop10FromList(stations) {
+      const box = document.getElementById("sidebarTop10List");
+      if (!box || !Array.isArray(stations) || stations.length === 0) return;
+      const top10 = stations.slice(0, 10);
+      box.innerHTML = top10.map((st, i) => `
+        <button type="button" onclick="playStation('${st.id}')" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="font-mono text-xs font-extrabold text-[#ea580c] w-5 shrink-0">${String(i + 1).padStart(2, "0")}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold truncate">${st.name}</p>
+              <p class="text-[11px] text-slate-500 truncate">${st.city || ""}${st.state ? ", " + st.state : ""}</p>
+            </div>
+          </div>
+          <i data-lucide="play" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        </button>
+      `).join("");
+      lucide.createIcons();
+    }
+
     let adminOffset = 0;
     let adminTotalCount = 0;
     let adminDisplayedList = [];
@@ -2002,12 +2161,12 @@
 
     function onPublicSearchInput() {
       clearTimeout(publicSearchTimer);
-      publicSearchTimer = setTimeout(() => fetchPublicPage(true), 320);
+      publicSearchTimer = setTimeout(() => fetchPublicPage(true), 240);
     }
 
     function onAdminSearchInput() {
       clearTimeout(adminSearchTimer);
-      adminSearchTimer = setTimeout(() => fetchAdminPage(true), 320);
+      adminSearchTimer = setTimeout(() => fetchAdminPage(true), 260);
     }
 
     async function fetchPublicPage(reset = true, showFeedback = false) {
@@ -2017,9 +2176,58 @@
         return;
       }
 
+      const searchInput = document.getElementById("publicSearchInput");
+      const query = (searchInput?.value || "").trim();
+      const scope = document.getElementById("searchScopeSelect")?.value || "completo";
+      const clearBtn = document.getElementById("clearSearchBtn");
+      if (clearBtn) clearBtn.classList.toggle("hidden", query.length === 0);
+
+      // Favoritos vazios: não precisa consultar o servidor
+      if (state.publicTab === "favoritos" && state.favorites.length === 0) {
+        publicDisplayedList = [];
+        publicTotalCount = 0;
+        publicOffset = 0;
+        renderPublicStations();
+        return;
+      }
+
+      const filterKey = buildPublicFilterKey(query, scope);
+      const isSimpleDefaultTab = !query && (state.publicTab === "top" || state.publicTab === "novas");
+
+      // Cache em memória recente (troca de aba/filtro em 0ms)
+      if (reset && !showFeedback) {
+        const memHit = publicQueryCache.get(filterKey);
+        if (memHit && (Date.now() - memHit.ts < PUBLIC_CACHE_TTL_MS)) {
+          publicDisplayedList = memHit.list.slice();
+          publicTotalCount = memHit.total;
+          publicOffset = publicDisplayedList.length;
+          mergeStationsIntoCache(publicDisplayedList);
+          renderPublicStations();
+          if (state.publicTab === "top") populateSidebarTop10FromList(publicDisplayedList);
+          return;
+        }
+        // Fallback instantâneo do localStorage para Top / Recém Chegadas
+        if (isSimpleDefaultTab) {
+          const fast = loadFastTabCache(state.publicTab);
+          if (fast) {
+            publicDisplayedList = fast.list.slice();
+            publicTotalCount = fast.total || fast.list.length;
+            publicOffset = publicDisplayedList.length;
+            mergeStationsIntoCache(publicDisplayedList);
+            renderPublicStations();
+            if (state.publicTab === "top") populateSidebarTop10FromList(publicDisplayedList);
+          } else {
+            renderPublicSkeletonCards(6);
+          }
+        } else {
+          renderPublicSkeletonCards(6);
+        }
+      }
+
+      const reqSeq = ++publicFetchSeq;
       if (reset) {
         publicOffset = 0;
-        publicDisplayedList = [];
+        if (!showFeedback && !isSimpleDefaultTab) publicDisplayedList = [];
       }
 
       isSyncingCloud = true;
@@ -2029,31 +2237,18 @@
       const emptyEl = document.getElementById("publicEmptyState");
       const loadMoreBtn = document.getElementById("publicLoadMoreBtn");
       if (reset && emptyEl) emptyEl.classList.add("hidden");
-      if (loadMoreBtn) {
+      if (loadMoreBtn && !reset) {
         loadMoreBtn.disabled = true;
         loadMoreBtn.innerHTML = `<i data-lucide="refresh-cw" class="w-4 h-4 animate-spin"></i><span>Carregando...</span>`;
       }
 
       try {
-        const searchInput = document.getElementById("publicSearchInput");
-        const query = (searchInput?.value || "").trim();
-        const scope = document.getElementById("searchScopeSelect")?.value || "completo";
-        const clearBtn = document.getElementById("clearSearchBtn");
-        if (clearBtn) clearBtn.classList.toggle("hidden", query.length === 0);
-
-        // Favoritos vazios: não precisa consultar o servidor
-        if (state.publicTab === "favoritos" && state.favorites.length === 0) {
-          publicDisplayedList = [];
-          publicTotalCount = 0;
-          renderPublicStations();
-          return;
-        }
-
-        // Pede contagem exata na 1ª página/filtro e pula a recontagem no "Carregar Mais" para ficar instantâneo
-        const selectOpts = reset ? { count: "exact" } : undefined;
+        const cachedCountObj = publicCountCache.get(filterKey);
+        const needCount = reset && (showFeedback || !cachedCountObj || (Date.now() - cachedCountObj.ts > PUBLIC_CACHE_TTL_MS));
+        const selectOpts = needCount ? { count: "exact" } : undefined;
         let req = supabaseClient
           .from("radios")
-          .select("id, status, name, city, state, country, stream_primary, management_email, listeners, payload", selectOpts)
+          .select("id, status, name, city, state, country, stream_primary, listeners, payload", selectOpts)
           .eq("status", "ACTIVE");
 
         if (state.publicTab === "brasil") {
@@ -2104,6 +2299,7 @@
         }
 
         const { data, count, error } = await req;
+        if (reqSeq !== publicFetchSeq) return;
         if (error) throw error;
 
         const batch = (data || []).map(mapCloudRowToStation);
@@ -2118,11 +2314,22 @@
           }
         }
 
-        publicOffset += batch.length;
+        publicOffset = publicDisplayedList.length;
         if (reset) {
-          publicTotalCount = typeof count === "number" ? count : publicDisplayedList.length;
-        } else if (publicTotalCount < publicDisplayedList.length) {
-          publicTotalCount = publicDisplayedList.length;
+          if (typeof count === "number") {
+            publicTotalCount = count;
+            publicCountCache.set(filterKey, { ts: Date.now(), total: count });
+          } else if (cachedCountObj) {
+            publicTotalCount = cachedCountObj.total;
+          } else {
+            publicTotalCount = publicDisplayedList.length;
+          }
+          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, list: publicDisplayedList.slice() });
+          if (isSimpleDefaultTab) saveFastTabCache(state.publicTab, publicDisplayedList, publicTotalCount);
+          if (state.publicTab === "top" && !query) populateSidebarTop10FromList(publicDisplayedList);
+        } else {
+          if (publicTotalCount < publicDisplayedList.length) publicTotalCount = publicDisplayedList.length;
+          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, list: publicDisplayedList.slice() });
         }
 
         if (showFeedback) {
@@ -2134,14 +2341,16 @@
           showToast("Aviso", "Não foi possível atualizar agora. Tente novamente em instantes.", "warning");
         }
       } finally {
-        isSyncingCloud = false;
-        setCloudIndicatorState(false);
-        if (loadingEl) loadingEl.classList.add("hidden");
-        if (loadMoreBtn) {
-          loadMoreBtn.disabled = false;
-          loadMoreBtn.innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Carregar Mais Emissoras</span>`;
+        if (reqSeq === publicFetchSeq) {
+          isSyncingCloud = false;
+          setCloudIndicatorState(false);
+          if (loadingEl) loadingEl.classList.add("hidden");
+          if (loadMoreBtn) {
+            loadMoreBtn.disabled = false;
+            loadMoreBtn.innerHTML = `<i data-lucide="plus-circle" class="w-4 h-4"></i><span>Carregar Mais Emissoras</span>`;
+          }
+          renderPublicStations();
         }
-        renderPublicStations();
       }
     }
 
@@ -2391,6 +2600,30 @@
           </text>
         </svg>
       `;
+    }
+
+    // Logo oficial da Melhores Rádios em Data URI (carrega instantaneamente, sem rede e sem erro 404)
+    const MELHORES_RADIOS_FALLBACK_LOGO = (() => {
+      try {
+        const raw = getMelhoresRadiosLogoSVG("fb").replace(/\s+/g, " ").trim();
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(raw);
+      } catch (e) {
+        return "https://placehold.co/200x200/07142e/00e5ff?text=MR";
+      }
+    })();
+
+    function resolveStationLogo(url) {
+      const clean = (url || "").trim();
+      if (!clean || clean.includes("placehold.co") || clean === "null" || clean === "undefined") {
+        return MELHORES_RADIOS_FALLBACK_LOGO;
+      }
+      return clean;
+    }
+
+    function handleStationLogoError(img) {
+      if (!img) return;
+      img.onerror = null;
+      img.src = MELHORES_RADIOS_FALLBACK_LOGO;
     }
 
     const ALL_SEGMENTS = [
@@ -2652,7 +2885,7 @@
           const lightCopy = state.stations.map(s => ({
             ...s,
             logo: (s.logo && s.logo.startsWith("data:image") && s.logo.length > 25000)
-              ? `https://placehold.co/200x200/07142e/00e5ff?text=${encodeURIComponent((s.name || "RADIO").slice(0, 10))}`
+              ? ""
               : s.logo
           }));
           localStorage.setItem(STORAGE_KEY_STATIONS, JSON.stringify(lightCopy));
@@ -2842,7 +3075,7 @@
       }
 
       state.currentStationId = station.id;
-      document.getElementById("playerStationLogo").src = station.logo || "https://placehold.co/200x200/07142e/00e5ff?text=RADIO";
+      document.getElementById("playerStationLogo").src = resolveStationLogo(station.logo);
       document.getElementById("playerStationName").textContent = station.name;
 
       const freqBadge = document.getElementById("playerFreqBadge");
@@ -3220,7 +3453,7 @@
           <article onclick="playStation('${s.id}')" class="group cursor-pointer bg-white/95 backdrop-blur-md text-slate-900 rounded-2xl border ${isCurrent ? "border-cyan-400 ring-2 ring-cyan-400/50" : "border-white/20 hover:border-cyan-400"} p-4 shadow-lg hover:shadow-xl transition-all flex flex-col justify-between gap-3">
             <div class="flex items-start gap-3.5">
               <div class="relative w-16 h-16 rounded-2xl overflow-hidden bg-navy-900 border border-slate-200 shrink-0 shadow-sm">
-                <img src="${s.logo || 'https://placehold.co/200x200/07142e/00e5ff?text=RADIO'}" alt="${s.name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <img src="${resolveStationLogo(s.logo)}" alt="${s.name}" loading="lazy" decoding="async" onerror="handleStationLogoError(this)" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 <div class="absolute inset-0 bg-navy-950/50 ${isCurrent ? "opacity-100" : "opacity-0 group-hover:opacity-100"} flex items-center justify-center transition">
                   <span class="w-9 h-9 rounded-full bg-cyan-400 text-navy-950 flex items-center justify-center shadow">
                     <i data-lucide="${isCurrent ? "volume-2" : "play"}" class="w-4 h-4"></i>
@@ -3281,7 +3514,7 @@
         <div class="p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3.5">
-              <img src="${s.logo}" class="w-16 h-16 rounded-2xl object-cover border border-slate-200" />
+              <img src="${resolveStationLogo(s.logo)}" onerror="handleStationLogoError(this)" class="w-16 h-16 rounded-2xl object-cover border border-slate-200" />
               <div>
                 <h3 class="text-lg font-black text-slate-900">${s.name}</h3>
                 <p class="text-xs font-semibold text-slate-500">${s.frequency ? s.frequency + " • " : ""}${s.city}/${s.state} - ${s.country}</p>
@@ -3623,7 +3856,7 @@
         country: document.getElementById("wiz_country").value,
         state: document.getElementById("wiz_state").value.trim(),
         city: document.getElementById("wiz_city").value.trim(),
-        logo: state.wizardLogoDataUrl || `https://placehold.co/250x250/07142e/00e5ff?text=${encodeURIComponent(stationName.slice(0, 12).toUpperCase())}`,
+        logo: state.wizardLogoDataUrl || MELHORES_RADIOS_FALLBACK_LOGO,
         streamPrimary: document.getElementById("wiz_streamPrimary").value.trim(),
         streamHttp: document.getElementById("wiz_streamHttp").value.trim(),
         streamAlt: document.getElementById("wiz_streamAlt").value.trim(),
@@ -3794,107 +4027,245 @@
       document.getElementById("mobAdminPendingBadge").textContent = pendingCount;
     }
 
+    // Hash SHA-256 da Senha Mestre do Administrador (visitantes nunca podem criar senha própria)
+    const DEFAULT_MASTER_ADMIN_HASH = "ce32ffc2839bd356004e306db6cc402f58e8c753f109091dbf22dca81cc45a76";
+    const STORAGE_KEY_GUEST_ACCESS = "melhores_radios_guest_keys_v1";
+
+    function getActiveMasterHash() {
+      return localStorage.getItem(STORAGE_KEY_ADMIN_HASH) || DEFAULT_MASTER_ADMIN_HASH;
+    }
+
+    function loadLocalGuestKeys() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_GUEST_ACCESS);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLocalGuestKeys(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY_GUEST_ACCESS, JSON.stringify(list || []));
+      } catch (e) {}
+    }
+
+    async function fetchCloudGuestKeys() {
+      if (!supabaseClient) initSupabaseClient();
+      if (!supabaseClient) return { synced: false, keys: loadLocalGuestKeys() };
+      try {
+        const { data, error } = await supabaseClient
+          .from("mr_admin_access_keys")
+          .select("id, label, pass_hash, created_at, active")
+          .eq("active", true)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        const mapped = (data || []).map(r => ({
+          id: r.id,
+          label: r.label,
+          passHash: r.pass_hash,
+          createdAt: r.created_at
+        }));
+        saveLocalGuestKeys(mapped);
+        return { synced: true, keys: mapped };
+      } catch (e) {
+        return { synced: false, keys: loadLocalGuestKeys() };
+      }
+    }
+
     function renderAdminAuthGate() {
       const gateBody = document.getElementById("adminGateBody");
       if (!gateBody) return;
+      gateBody.innerHTML = `
+        <div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-navy-900 text-cyan-400 uppercase tracking-wider">
+            <i data-lucide="shield-check" class="w-3 h-3"></i> Área Restrita • Somente Autorizados
+          </span>
+          <h2 class="text-xl font-black text-slate-900 mt-2">Painel Administrativo</h2>
+          <p class="text-xs text-slate-500 mt-1">Digite sua Senha Mestre ou uma senha de acesso liberada pelo administrador.</p>
+        </div>
 
-      if (!hasConfiguredAdminPassword()) {
-        gateBody.innerHTML = `
+        <div class="space-y-3 text-left mt-4">
           <div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900 uppercase tracking-wider">
-              Primeiro Acesso • /admin
-            </span>
-            <h2 class="text-xl font-black text-slate-900 mt-2">Cadastrar Senha do Administrador</h2>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Senha de Acesso <span class="text-red-500">*</span></label>
+            <input type="password" id="adminPassInput" placeholder="••••••••" onkeydown="if(event.key==='Enter') unlockAdminPanel()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
           </div>
-
-          <div class="space-y-3 text-left mt-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Nova Senha (mínimo 4 caracteres) <span class="text-red-500">*</span></label>
-              <input type="password" id="adminSetupPass" placeholder="Crie sua senha exclusiva" onkeydown="if(event.key==='Enter') registerFirstAdminPassword()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Confirmar Nova Senha <span class="text-red-500">*</span></label>
-              <input type="password" id="adminSetupPassConfirm" placeholder="Repita a senha criada" onkeydown="if(event.key==='Enter') registerFirstAdminPassword()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
-            </div>
-            <button onclick="registerFirstAdminPassword()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-amber-400 hover:brightness-105 text-navy-950 text-sm font-extrabold shadow transition flex items-center justify-center gap-2">
-              <i data-lucide="shield-plus" class="w-4 h-4"></i>
-              <span>Cadastrar Senha e Acessar Painel</span>
-            </button>
-          </div>
-        `;
-      } else {
-        gateBody.innerHTML = `
-          <div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-navy-900 text-cyan-400 uppercase tracking-wider">
-              Área Restrita • /admin
-            </span>
-            <h2 class="text-xl font-black text-slate-900 mt-2">Painel Administrativo Super Admin</h2>
-          </div>
-
-          <div class="space-y-3 text-left mt-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Senha do Administrador <span class="text-red-500">*</span></label>
-              <input type="password" id="adminPassInput" placeholder="••••••••" onkeydown="if(event.key==='Enter') unlockAdminPanel()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none" />
-            </div>
-            <button onclick="unlockAdminPanel()" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-extrabold shadow transition flex items-center justify-center gap-2">
-              <i data-lucide="unlock" class="w-4 h-4 text-cyan-400"></i>
-              <span>Entrar no Painel de Moderação</span>
-            </button>
-          </div>
-        `;
-      }
+          <button onclick="unlockAdminPanel()" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-sm font-extrabold shadow transition flex items-center justify-center gap-2">
+            <i data-lucide="unlock" class="w-4 h-4 text-cyan-400"></i>
+            <span>Entrar no Painel Administrativo</span>
+          </button>
+        </div>
+      `;
       lucide.createIcons();
     }
 
-    async function registerFirstAdminPassword() {
-      const p1 = (document.getElementById("adminSetupPass")?.value || "").trim();
-      const p2 = (document.getElementById("adminSetupPassConfirm")?.value || "").trim();
-
-      if (p1.length < 4) {
-        showToast("Senha Muito Curta", "A senha do administrador deve ter pelo menos 4 caracteres.", "error");
-        return;
+    function applyAdminRolePermissions() {
+      const isMaster = state.adminRole === "master";
+      const badge = document.getElementById("adminSessionRoleBadge");
+      const badgeLbl = document.getElementById("adminSessionRoleLabel");
+      const accessBtn = document.getElementById("adminManageAccessBtn");
+      const resetBtn = document.getElementById("adminResetDbBtn");
+      if (badgeLbl) badgeLbl.textContent = isMaster ? "Master" : `Convidado: ${state.adminLabel || "Autorizado"}`;
+      if (badge) {
+        badge.className = isMaster
+          ? "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-extrabold"
+          : "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-extrabold";
       }
-      if (p1 !== p2) {
-        showToast("Senhas Diferentes", "A confirmação da senha não confere.", "error");
-        return;
-      }
-
-      const hash = await hashPasswordSHA256(p1);
-      localStorage.setItem(STORAGE_KEY_ADMIN_HASH, hash);
-      state.adminUnlocked = true;
-      renderAdminView();
-      showToast("Senha Cadastrada!", "Senha exclusiva salva com sucesso.", "success");
+      if (accessBtn) accessBtn.classList.toggle("hidden", !isMaster);
+      if (resetBtn) resetBtn.classList.toggle("hidden", !isMaster);
     }
 
     async function unlockAdminPanel() {
       const pass = (document.getElementById("adminPassInput")?.value || "").trim();
-      const storedHash = localStorage.getItem(STORAGE_KEY_ADMIN_HASH);
-      if (!pass || !storedHash) {
-        showToast("Acesso Negado", "Informe a senha cadastrada do administrador.", "error");
+      if (!pass) {
+        showToast("Acesso Negado", "Informe a senha de acesso.", "error");
         return;
       }
 
       const inputHash = await hashPasswordSHA256(pass);
-      if (inputHash === storedHash) {
+      const masterHash = getActiveMasterHash();
+
+      if (inputHash === masterHash) {
         state.adminUnlocked = true;
+        state.adminRole = "master";
+        state.adminLabel = "Administrador Master";
         renderAdminView();
-        await syncFromCloud(false);
-        showToast("Acesso Liberado", "Bem-vindo ao Painel Super Admin.", "success");
-      } else {
-        showToast("Senha Incorreta", "A senha informada não confere.", "error");
+        applyAdminRolePermissions();
+        showToast("Acesso Master Liberado", "Bem-vindo ao Painel Administrativo.", "success");
+        return;
       }
+
+      const { keys } = await fetchCloudGuestKeys();
+      const matched = (keys || []).find(k => k.passHash === inputHash);
+      if (matched) {
+        state.adminUnlocked = true;
+        state.adminRole = "guest";
+        state.adminLabel = matched.label || "Convidado";
+        renderAdminView();
+        applyAdminRolePermissions();
+        showToast("Acesso Liberado", `Bem-vindo, ${state.adminLabel} (acesso restrito).`, "success");
+        return;
+      }
+
+      showToast("Acesso Negado", "Senha incorreta ou revogada pelo administrador.", "error");
     }
 
     function lockAdminPanel() {
       state.adminUnlocked = false;
+      state.adminRole = "";
+      state.adminLabel = "";
       renderAdminView();
     }
 
+    function switchSecurityTab(tab) {
+      const isGuests = tab === "guests";
+      document.getElementById("secTabPanel_guests")?.classList.toggle("hidden", !isGuests);
+      document.getElementById("secTabPanel_master")?.classList.toggle("hidden", isGuests);
+      const btnG = document.getElementById("secTabBtn_guests");
+      const btnM = document.getElementById("secTabBtn_master");
+      if (btnG) btnG.className = isGuests ? "flex-1 py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-navy-900 shadow-sm transition" : "flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+      if (btnM) btnM.className = !isGuests ? "flex-1 py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-navy-900 shadow-sm transition" : "flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+    }
+
+    function generateRandomGuestPass() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "MR-";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      const el = document.getElementById("newGuest_pass");
+      if (el) el.value = code;
+    }
+
+    async function renderGuestKeysList() {
+      const wrap = document.getElementById("guestKeysListWrap");
+      const statusEl = document.getElementById("guestKeysSyncStatus");
+      if (!wrap) return;
+      wrap.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Carregando...</p>`;
+      const { synced, keys } = await fetchCloudGuestKeys();
+      if (statusEl) {
+        statusEl.textContent = synced ? "Sincronizado na nuvem" : "Salvo neste navegador (SQL opcional abaixo)";
+        statusEl.className = synced ? "text-[11px] font-bold text-emerald-600" : "text-[11px] font-semibold text-amber-600";
+      }
+      if (!keys || keys.length === 0) {
+        wrap.innerHTML = `<p class="text-xs text-slate-500 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">Nenhuma senha liberada para terceiros ainda.</p>`;
+        return;
+      }
+      wrap.innerHTML = keys.map(k => {
+        const dt = k.createdAt ? new Date(k.createdAt).toLocaleDateString("pt-BR") : "";
+        return `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white">
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${k.label}</p>
+              <p class="text-[11px] text-slate-500">${dt ? "Criada em " + dt : "Ativa"}</p>
+            </div>
+            <button type="button" onclick="revokeGuestAccessKey('${k.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold shrink-0">
+              Revogar
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function createGuestAccessKey() {
+      if (state.adminRole !== "master") return;
+      const label = (document.getElementById("newGuest_label")?.value || "").trim();
+      const plain = (document.getElementById("newGuest_pass")?.value || "").trim();
+      if (!label || plain.length < 6) {
+        showToast("Dados Incompletos", "Informe um nome e uma senha com pelo menos 6 caracteres.", "error");
+        return;
+      }
+      const passHash = await hashPasswordSHA256(plain);
+      const id = "gk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      const entry = { id, label, passHash, createdAt: new Date().toISOString() };
+
+      let savedCloud = false;
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from("mr_admin_access_keys").insert({
+            id: entry.id, label: entry.label, pass_hash: entry.passHash, active: true
+          });
+          if (!error) savedCloud = true;
+        } catch (e) {}
+      }
+      const current = loadLocalGuestKeys();
+      current.unshift(entry);
+      saveLocalGuestKeys(current);
+
+      document.getElementById("newGuest_label").value = "";
+      document.getElementById("newGuest_pass").value = "";
+      await renderGuestKeysList();
+      try { await navigator.clipboard.writeText(plain); } catch (e) {}
+      showToast(
+        "Senha Criada e Copiada!",
+        `Envie "${plain}" para ${label}.${savedCloud ? "" : " (Para valer em outro aparelho, rode o SQL opcional abaixo.)"}`,
+        "success"
+      );
+    }
+
+    async function revokeGuestAccessKey(keyId) {
+      if (state.adminRole !== "master") return;
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from("mr_admin_access_keys").update({ active: false }).eq("id", keyId);
+        } catch (e) {}
+      }
+      const next = loadLocalGuestKeys().filter(k => k.id !== keyId);
+      saveLocalGuestKeys(next);
+      await renderGuestKeysList();
+      showToast("Acesso Revogado", "Essa senha não permite mais entrar no painel.", "warning");
+    }
+
     function openChangeAdminPasswordModal() {
+      if (state.adminRole !== "master") {
+        showToast("Somente Master", "Apenas o administrador principal pode gerenciar senhas e acessos.", "error");
+        return;
+      }
       document.getElementById("chgPass_current").value = "";
       document.getElementById("chgPass_new").value = "";
       document.getElementById("chgPass_confirm").value = "";
+      switchSecurityTab("guests");
       document.getElementById("changeAdminPassModal").classList.remove("hidden");
+      renderGuestKeysList();
       lucide.createIcons();
     }
 
@@ -3903,27 +4274,32 @@
     }
 
     async function submitChangeAdminPassword() {
+      if (state.adminRole !== "master") return;
       const current = document.getElementById("chgPass_current").value.trim();
       const nextPass = document.getElementById("chgPass_new").value.trim();
       const confirmPass = document.getElementById("chgPass_confirm").value.trim();
-      const storedHash = localStorage.getItem(STORAGE_KEY_ADMIN_HASH);
+      const storedHash = getActiveMasterHash();
 
       if (!current || (await hashPasswordSHA256(current)) !== storedHash) {
-        showToast("Senha Atual Incorreta", "Verifique sua senha atual.", "error");
+        showToast("Senha Atual Incorreta", "Verifique sua senha mestre atual.", "error");
         return;
       }
-      if (nextPass.length < 4 || nextPass !== confirmPass) {
-        showToast("Senha Inválida", "Verifique o tamanho mínimo (4) e a confirmação.", "error");
+      if (nextPass.length < 6 || nextPass !== confirmPass) {
+        showToast("Senha Inválida", "Use pelo menos 6 caracteres e confirme corretamente.", "error");
         return;
       }
 
       const newHash = await hashPasswordSHA256(nextPass);
       localStorage.setItem(STORAGE_KEY_ADMIN_HASH, newHash);
       closeChangeAdminPasswordModal();
-      showToast("Senha Alterada!", "Sua nova senha administrativa já está ativa.", "success");
+      showToast("Senha Mestre Alterada!", "Sua nova senha mestre já está ativa neste aparelho.", "success");
     }
 
     function openResetDbConfirmModal() {
+      if (state.adminRole !== "master") {
+        showToast("Acesso Negado", "Somente o administrador Master pode zerar a base.", "error");
+        return;
+      }
       document.getElementById("resetDbConfirmModal").classList.remove("hidden");
       lucide.createIcons();
     }
@@ -3933,6 +4309,10 @@
     }
 
     async function executeResetDatabase() {
+      if (state.adminRole !== "master") {
+        showToast("Acesso Negado", "Somente o administrador Master pode zerar a base.", "error");
+        return;
+      }
       if (state.isPlaying) {
         audioEl.pause();
         state.isPlaying = false;
@@ -3974,6 +4354,7 @@
       if (!state.adminUnlocked) {
         renderAdminAuthGate();
       } else {
+        applyAdminRolePermissions();
         fetchAdminKPIsFromCloud();
         fetchAdminPage(true);
       }
@@ -4013,7 +4394,7 @@
       container.innerHTML = list.map(s => `
         <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-slate-50/70 transition">
           <div class="flex items-start gap-4">
-            <img src="${s.logo}" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0" />
+            <img src="${resolveStationLogo(s.logo)}" loading="lazy" decoding="async" onerror="handleStationLogoError(this)" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0" />
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 ${statusBadges[s.status] || ""}
@@ -4234,7 +4615,7 @@
 
       const safeFavicon = (st.favicon || "").trim().startsWith("https://")
         ? st.favicon.trim()
-        : `https://placehold.co/200x200/07142e/00e5ff?text=${encodeURIComponent(cleanName.slice(0, 10).toUpperCase())}`;
+        : "";
 
       return normalizeStation({
         id: "rb_" + st.stationuuid,
@@ -4462,7 +4843,7 @@
           <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${checked ? "border-cyan-400 bg-cyan-50/40" : "border-slate-200 bg-white"} text-xs">
             <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
               <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleRadioBrowserItem('${s.id}')" class="accent-cyan-600 w-4 h-4 shrink-0" />
-              <img src="${s.logo}" onerror="this.src='https://placehold.co/100x100/07142e/00e5ff?text=RADIO'" class="w-10 h-10 rounded-lg object-cover bg-navy-900 border border-slate-200 shrink-0" />
+              <img src="${resolveStationLogo(s.logo)}" loading="lazy" decoding="async" onerror="handleStationLogoError(this)" class="w-10 h-10 rounded-lg object-cover bg-navy-900 border border-slate-200 shrink-0" />
               <div class="min-w-0 flex-1">
                 <p class="font-extrabold text-slate-900 truncate">${s.name} ${s.frequency ? `<span class="text-amber-700">(${s.frequency})</span>` : ""}</p>
                 <p class="text-[11px] text-slate-500 truncate">${s.city}/${s.state} • ${s.country} • ${(s.segments || []).join(", ")}</p>
@@ -5590,7 +5971,7 @@
             <span class="w-7 h-7 rounded-lg text-xs font-black flex items-center justify-center shrink-0 ${idx < 3 ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-700"}">
               #${idx + 1}
             </span>
-            <img src="${st.logo || 'https://placehold.co/100x100/1c1917/fb923c?text=R'}" alt="${st.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+            <img src="${resolveStationLogo(st.logo)}" loading="lazy" decoding="async" onerror="handleStationLogoError(this)" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
             <div class="min-w-0">
               <p class="text-sm font-extrabold text-slate-900 truncate">${st.name}</p>
               <p class="text-[11px] text-slate-500 truncate">${st.city || ""}${st.state ? "/" + st.state : ""} • ${st.country || "Brasil"}</p>
@@ -5767,7 +6148,7 @@
         await fetchPublicPage(true, false);
         if (publicDisplayedList.length > 0) break;
       }
-      fetchAdminKPIsFromCloud();
+      // KPIs do Admin só são carregados ao abrir o Painel Admin (abertura pública mais rápida)
     }
 
     window.addEventListener("online", () => {
@@ -5880,7 +6261,9 @@
       renderQuickUfStrip();
       loadAllWorldCountriesFromApi();
       await autoSyncPublicOnStartup();
-      loadSidebarTop10();
+      if (state.publicTab !== "top" || publicDisplayedList.length === 0) {
+        loadSidebarTop10();
+      }
     });
   </script>
 </body>
