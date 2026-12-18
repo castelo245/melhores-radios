@@ -2053,6 +2053,8 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
     let publicOffset = 0;
     let publicTotalCount = 0;
     let publicDisplayedList = [];
+    let publicHasMore = true;
+    let publicLastAppendStart = -1;
     let publicSearchTimer = null;
 
     // Cache ultrarrápido em memória + localStorage (abertura instantânea e troca de aba em 0ms)
@@ -2200,7 +2202,9 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
         if (memHit && (Date.now() - memHit.ts < PUBLIC_CACHE_TTL_MS)) {
           publicDisplayedList = memHit.list.slice();
           publicTotalCount = memHit.total;
-          publicOffset = publicDisplayedList.length;
+          publicOffset = typeof memHit.rawOffset === "number" ? memHit.rawOffset : publicDisplayedList.length;
+          publicHasMore = typeof memHit.hasMore === "boolean" ? memHit.hasMore : (publicDisplayedList.length < publicTotalCount);
+          publicLastAppendStart = -1;
           mergeStationsIntoCache(publicDisplayedList);
           renderPublicStations();
           if (state.publicTab === "top") populateSidebarTop10FromList(publicDisplayedList);
@@ -2227,6 +2231,8 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
       const reqSeq = ++publicFetchSeq;
       if (reset) {
         publicOffset = 0;
+        publicHasMore = true;
+        publicLastAppendStart = -1;
         if (!showFeedback && !isSimpleDefaultTab) publicDisplayedList = [];
       }
 
@@ -2290,11 +2296,13 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
         if (state.publicTab === "novas") {
           req = req
             .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
             .range(publicOffset, publicOffset + pageSize - 1);
         } else {
           req = req
             .order("listeners", { ascending: false, nullsFirst: false })
             .order("created_at", { ascending: false })
+            .order("id", { ascending: true })
             .range(publicOffset, publicOffset + pageSize - 1);
         }
 
@@ -2307,14 +2315,20 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
 
         if (reset) {
           publicDisplayedList = batch;
+          publicOffset = batch.length;
+          publicLastAppendStart = -1;
         } else {
+          const prevLen = publicDisplayedList.length;
           const seen = new Set(publicDisplayedList.map(s => s.id));
           for (const item of batch) {
             if (!seen.has(item.id)) publicDisplayedList.push(item);
           }
+          // SEMPRE avança pelo tamanho bruto recebido do banco (evita travar em 63!)
+          publicOffset += batch.length;
+          publicLastAppendStart = prevLen;
         }
+        publicHasMore = batch.length === pageSize;
 
-        publicOffset = publicDisplayedList.length;
         if (reset) {
           if (typeof count === "number") {
             publicTotalCount = count;
@@ -2324,12 +2338,12 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
           } else {
             publicTotalCount = publicDisplayedList.length;
           }
-          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, list: publicDisplayedList.slice() });
+          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, rawOffset: publicOffset, hasMore: publicHasMore, list: publicDisplayedList.slice() });
           if (isSimpleDefaultTab) saveFastTabCache(state.publicTab, publicDisplayedList, publicTotalCount);
           if (state.publicTab === "top" && !query) populateSidebarTop10FromList(publicDisplayedList);
         } else {
           if (publicTotalCount < publicDisplayedList.length) publicTotalCount = publicDisplayedList.length;
-          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, list: publicDisplayedList.slice() });
+          publicQueryCache.set(filterKey, { ts: Date.now(), total: publicTotalCount, rawOffset: publicOffset, hasMore: publicHasMore, list: publicDisplayedList.slice() });
         }
 
         if (showFeedback) {
@@ -3438,7 +3452,7 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
       if (loadingEl) loadingEl.classList.add("hidden");
 
       if (loadMoreWrap) {
-        const hasMore = list.length < total;
+        const hasMore = publicHasMore && list.length < total;
         loadMoreWrap.classList.toggle("hidden", !hasMore);
         if (hasMore && pageInfo) {
           pageInfo.textContent = `Mostrando ${list.length} de ${total} emissoras`;
@@ -3446,7 +3460,7 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
       }
 
       empty.classList.add("hidden");
-      grid.innerHTML = list.map(s => {
+      const buildStationCardHtml = s => {
         const isCurrent = state.currentStationId === s.id && state.isPlaying;
         const isFav = state.favorites.includes(s.id);
         return `
@@ -3488,9 +3502,22 @@ CREATE POLICY "allow_write_access_keys" ON public.mr_admin_access_keys FOR ALL U
             </div>
           </article>
         `;
-      }).join("");
+      };
 
-      lucide.createIcons();
+      // Append incremental no "Carregar Mais" (muito mais rápido no Android!)
+      if (publicLastAppendStart > 0 && grid.children.length === publicLastAppendStart && publicLastAppendStart < list.length) {
+        const temp = document.createElement("div");
+        temp.innerHTML = list.slice(publicLastAppendStart).map(buildStationCardHtml).join("");
+        const frag = document.createDocumentFragment();
+        while (temp.firstChild) frag.appendChild(temp.firstChild);
+        grid.appendChild(frag);
+        publicLastAppendStart = -1;
+        lucide.createIcons({ root: grid });
+      } else {
+        publicLastAppendStart = -1;
+        grid.innerHTML = list.map(buildStationCardHtml).join("");
+        lucide.createIcons({ root: grid });
+      }
     }
 
     function openStationDetailModal(stationId) {
